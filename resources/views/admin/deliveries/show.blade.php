@@ -177,7 +177,7 @@
                             <td>{{ $detail->product->name }}</td>
                             <td>{{ $detail->product->category }}</td>
                             <td>₱{{ number_format($detail->product->price, 2) }}</td>
-                            <td>{{ $detail->quantity }} {{ $detail->product->unit }}</td>
+                            <td>{{ rtrim(rtrim(number_format((float) $detail->quantity, 2, '.', ''), '0'), '.') }} {{ $detail->product->unit }}</td>
                             <td class="text-end">₱{{ number_format($detail->subtotal, 2) }}</td>
                         </tr>
                         @empty

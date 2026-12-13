@@ -26,6 +26,7 @@ class Product extends Model
 
     protected $casts = [
         'archived_at' => 'datetime',
+        'min_stock_level' => 'decimal:2',
     ];
 
     protected static function booted(): void

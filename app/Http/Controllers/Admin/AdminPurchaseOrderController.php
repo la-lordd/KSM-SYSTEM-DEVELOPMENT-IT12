@@ -45,7 +45,7 @@ class AdminPurchaseOrderController extends Controller
             'notes' => 'nullable|string',
             'items' => 'required|array|min:1',
             'items.*.prod_id' => 'required|distinct|exists:products,prod_id',
-            'items.*.quantity' => 'required|integer|min:1',
+            'items.*.quantity' => 'required|numeric|min:0.01',
             'items.*.unit_cost' => 'required|numeric|min:0',
         ]);
 
@@ -100,7 +100,7 @@ class AdminPurchaseOrderController extends Controller
     {
         $validated = $request->validate([
             'received' => 'required|array',
-            'received.*' => 'nullable|integer|min:0',
+            'received.*' => 'nullable|numeric|min:0',
         ]);
 
         DB::transaction(function () use ($validated, $purchaseOrder) {
@@ -120,7 +120,7 @@ class AdminPurchaseOrderController extends Controller
             $receivedAny = false;
 
             foreach ($items as $item) {
-                $quantity = (int) ($validated['received'][$item->getKey()] ?? 0);
+                $quantity = (float) ($validated['received'][$item->getKey()] ?? 0);
                 $remaining = $item->quantity - $item->received_quantity;
 
                 if ($quantity > $remaining) {
@@ -129,7 +129,7 @@ class AdminPurchaseOrderController extends Controller
                     ]);
                 }
 
-                if ($quantity === 0) {
+                if ($quantity < 0.01) {
                     continue;
                 }
                 $receivedAny = true;
@@ -163,8 +163,8 @@ class AdminPurchaseOrderController extends Controller
             $purchaseOrder->save();
 
             $receivedQuantities = collect($validated['received'])
-                ->filter(fn ($quantity) => (int) $quantity > 0)
-                ->map(fn ($quantity) => (int) $quantity)
+                ->filter(fn ($quantity) => (float) $quantity >= 0.01)
+                ->map(fn ($quantity) => (float) $quantity)
                 ->all();
             AuditLogger::record(
                 'delivery.received',

@@ -181,7 +181,7 @@
                                     <div class="col-md-6">
                                         <div class="form-group mb-3">
                                             <label for="min_stock_level" class="form-label fw-bold">Minimum Stock Level</label>
-                                            <input type="number" name="min_stock_level" id="min_stock_level" class="form-control @error('min_stock_level') is-invalid @enderror" value="{{ old('min_stock_level', $product->min_stock_level) }}" min="0">
+                                            <input type="number" name="min_stock_level" id="min_stock_level" class="form-control @error('min_stock_level') is-invalid @enderror" value="{{ old('min_stock_level', $product->min_stock_level) }}" min="0" step="0.01">
                                             @error('min_stock_level')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror

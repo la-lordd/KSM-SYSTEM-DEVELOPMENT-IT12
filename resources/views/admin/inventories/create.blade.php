@@ -75,7 +75,7 @@
                     <div class="col-md-6">
                         <label for="quantity" class="form-label">Quantity <span class="text-danger">*</span></label>
                         <input type="number" class="form-control @error('quantity') is-invalid @enderror" 
-                            id="quantity" name="quantity" min="1" value="{{ old('quantity', 1) }}" required>
+                            id="quantity" name="quantity" min="0.01" step="0.01" value="{{ old('quantity', 1) }}" required>
                         @error('quantity')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
@@ -133,8 +133,8 @@ $(document).ready(function() {
     // Prevent stock out quantity greater than current stock
     $('form').submit(function(e) {
         if ($('#stockOut').is(':checked')) {
-            const currentStock = parseInt($('#currentStockValue').text());
-            const quantity = parseInt($('#quantity').val());
+            const currentStock = parseFloat($('#currentStockValue').text());
+            const quantity = parseFloat($('#quantity').val());
             
             if (quantity > currentStock) {
                 e.preventDefault();

@@ -110,7 +110,7 @@
                                     <th>Current Stock:</th>
                                     <td>
                                         <span class="badge {{ $product->getStockAttribute() < 10 ? 'bg-danger' : 'bg-success' }} fs-6">
-                                            {{ $product->getStockAttribute() }} {{ $product->unit }}
+                                            {{ rtrim(rtrim(number_format((float) $product->getStockAttribute(), 2, '.', ''), '0'), '.') }} {{ $product->unit }}
                                         </span>
                                     </td>
                                 </tr>
@@ -134,7 +134,7 @@
                         
                         <div class="mb-3">
                             <label for="quantity" class="form-label">Quantity to Add</label>
-                            <input type="number" class="form-control" id="quantity" name="quantity" min="1" value="1" required>
+                            <input type="number" class="form-control" id="quantity" name="quantity" min="0.01" step="0.01" value="1" required>
                         </div>
                         
                         <div class="mb-3">

@@ -57,7 +57,7 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div class="col-md-2"><input type="number" name="items[0][quantity]" class="form-control" min="1" placeholder="Quantity" required></div>
+                        <div class="col-md-2"><input type="number" name="items[0][quantity]" class="form-control" min="0.01" step="0.01" placeholder="Quantity" required></div>
                         <div class="col-md-3"><input type="number" name="items[0][unit_cost]" class="form-control" min="0" step="0.01" placeholder="Unit cost" required></div>
                         <div class="col-md-1"><button type="button" class="btn btn-outline-danger remove-item" aria-label="Remove item">&times;</button></div>
                     </div>

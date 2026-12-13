@@ -116,7 +116,7 @@
                                                 <td class="product-price">₱{{ number_format($detail->product->price, 2) }}</td>
                                                 <td class="product-stock">{{ $detail->product->getStockAttribute() + $detail->quantity }}</td>
                                                 <td>
-                                                    <input type="number" name="products[{{$index}}][quantity]" 
+                                                    <input type="number" name="products[{{$index}}][quantity]" step="0.01"
                                                         class="form-control quantity-input" min="0" 
                                                         value="{{ $detail->quantity }}">
                                                     <small class="unit-text">{{ $detail->product->unit }}</small>
@@ -149,7 +149,7 @@
                                                 <td class="product-stock">0</td>
                                                 <td>
                                                     <input type="number" name="products[{{$i}}][quantity]" 
-                                                        class="form-control quantity-input" min="0" value="0">
+                                                        class="form-control quantity-input" min="0" step="0.01" value="0">
                                                     <small class="unit-text"></small>
                                                 </td>
                                                 <td class="text-end fw-bold product-subtotal">₱0.00</td>

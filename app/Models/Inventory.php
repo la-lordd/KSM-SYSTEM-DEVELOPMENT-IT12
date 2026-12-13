@@ -22,6 +22,9 @@ class Inventory extends Model
 
     protected $casts = [
         'move_date' => 'date',
+        'curr_stock' => 'decimal:2',
+        'stock_in' => 'decimal:2',
+        'stock_out' => 'decimal:2',
     ];
 
     public function product()

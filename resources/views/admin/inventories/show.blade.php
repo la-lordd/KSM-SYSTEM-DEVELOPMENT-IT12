@@ -87,7 +87,7 @@
                                 <tr>
                                     <th>Stock After Movement</th>
                                     <td>
-                                        <span class="font-weight-bold">{{ $inventory->curr_stock }}</span>
+                                        <span class="font-weight-bold">{{ rtrim(rtrim(number_format((float) $inventory->curr_stock, 2, '.', ''), '0'), '.') }}</span>
                                         <small class="text-muted ml-2">{{ $inventory->product->unit }}</small>
                                     </td>
                                 </tr>

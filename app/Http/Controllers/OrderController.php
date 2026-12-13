@@ -65,7 +65,7 @@ class OrderController extends Controller
                 'order_type' => 'required|string|in:Retail,Bulk',
                 'products' => 'required|array',
                 'products.*.prod_id' => 'required|exists:products,prod_id',
-                'products.*.quantity' => 'required|integer|min:0'
+                'products.*.quantity' => 'required|numeric|min:0'
             ]);
             
             // Filter out products with zero quantity
@@ -118,7 +118,7 @@ class OrderController extends Controller
             
             foreach ($productsToOrder as $productData) {
                 $productId = $productData['prod_id'];
-                $quantity = (int)$productData['quantity'];
+                $quantity = (float) $productData['quantity'];
                 
                 if ($quantity <= 0) continue;
                 

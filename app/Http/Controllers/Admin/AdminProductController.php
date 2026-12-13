@@ -82,7 +82,7 @@ class AdminProductController extends Controller
             'unit' => 'required|string|max:50',
             'status' => 'required|in:Active,Inactive',
             'supp_id' => 'required|exists:suppliers,supp_id',
-            'min_stock_level' => 'required|integer|min:0',
+            'min_stock_level' => 'required|numeric|min:0',
             'original_price' => 'required|numeric|min:0',
             'selling_price' => 'required|numeric|min:0',
             'description' => 'nullable|string',
@@ -216,7 +216,7 @@ class AdminProductController extends Controller
             'unit' => 'required|string|max:50',
             'status' => 'required|in:Active,Inactive',
             'supp_id' => 'required|exists:suppliers,supp_id',
-            'min_stock_level' => 'required|integer|min:0',
+            'min_stock_level' => 'required|numeric|min:0',
             'original_price' => 'required|numeric|min:0',
             'selling_price' => 'required|numeric|min:0',
             'description' => 'nullable|string',
@@ -333,7 +333,7 @@ class AdminProductController extends Controller
     public function addStock(Request $request, Product $product)
     {
         $request->validate([
-            'quantity' => 'required|integer|min:1',
+            'quantity' => 'required|numeric|min:0.01',
             'note' => 'nullable|string',
         ]);
 
@@ -359,7 +359,7 @@ class AdminProductController extends Controller
                 'Product',
                 $product->prod_id,
                 "{$request->quantity} units added to {$product->name} stock.",
-                ['move_type' => 'Stock_in', 'quantity' => (int) $request->quantity]
+                ['move_type' => 'Stock_in', 'quantity' => (float) $request->quantity]
             );
             
             DB::commit();

@@ -70,7 +70,7 @@
                                     <td>{{ $index+1 }}</td>
                                     <td>{{ $product['name'] }}<div class="small text-muted">{{ $product['sku'] }}</div></td>
                                     <td>₱{{ number_format($product['price'], 2) }}</td>
-                                    <td>{{ $product['quantity'] }} <small class="text-muted">(stock: {{ $product['stock'] }})</small></td>
+                                    <td>{{ rtrim(rtrim(number_format((float) $product['quantity'], 2, '.', ''), '0'), '.') }} <small class="text-muted">(stock: {{ rtrim(rtrim(number_format((float) $product['stock'], 2, '.', ''), '0'), '.') }})</small></td>
                                     <td>{{ $product['unit'] }}</td>
                                     <td class="text-end">₱{{ number_format($product['subtotal'], 2) }}</td>
                                 </tr>

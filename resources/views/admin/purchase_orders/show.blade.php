@@ -33,13 +33,13 @@
                                 @php($remaining = $item->quantity - $item->received_quantity)
                                 <tr>
                                     <td>{{ $item->product->name }} ({{ $item->product->unit }})</td>
-                                    <td>{{ $item->quantity }}</td>
-                                    <td>{{ $item->received_quantity }}</td>
-                                    <td>{{ $remaining }}</td>
+                                    <td>{{ rtrim(rtrim(number_format((float) $item->quantity, 2, '.', ''), '0'), '.') }}</td>
+                                    <td>{{ rtrim(rtrim(number_format((float) $item->received_quantity, 2, '.', ''), '0'), '.') }}</td>
+                                    <td>{{ rtrim(rtrim(number_format((float) $remaining, 2, '.', ''), '0'), '.') }}</td>
                                     <td>₱{{ number_format($item->unit_cost, 2) }}</td>
                                     <td>
                                         @if($remaining > 0 && in_array($purchaseOrder->status, ['Ordered', 'Partially Received'], true))
-                                            <input type="number" name="received[{{ $item->getKey() }}]" class="form-control" min="0" max="{{ $remaining }}" value="0">
+                                            <input type="number" name="received[{{ $item->getKey() }}]" class="form-control" min="0" max="{{ $remaining }}" step="0.01" value="0">
                                         @else
                                             <span class="text-muted">Complete</span>
                                         @endif

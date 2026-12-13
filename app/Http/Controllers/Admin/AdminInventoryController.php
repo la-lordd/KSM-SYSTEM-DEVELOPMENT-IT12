@@ -48,7 +48,7 @@ class AdminInventoryController extends Controller
         $request->validate([
             'prod_id' => 'required|exists:products,prod_id',
             'move_type' => 'required|in:Stock_in,Stock_out',
-            'quantity' => 'required|integer|min:1',
+            'quantity' => 'required|numeric|min:0.01',
             'move_date' => 'required|date',
         ]);
         
@@ -96,7 +96,7 @@ class AdminInventoryController extends Controller
                 "{$request->quantity} units recorded as {$request->move_type} for {$product->name}.",
                 [
                     'move_type' => $request->move_type,
-                    'quantity' => (int) $request->quantity,
+                    'quantity' => (float) $request->quantity,
                     'stock_after' => $inventory->curr_stock,
                 ]
             );
@@ -135,10 +135,35 @@ class AdminInventoryController extends Controller
     
     public function export() 
     {
-        // Logic for exporting inventory data
-        // This would typically generate a CSV/Excel file
-        
-        return redirect()->back()->with('success', 'Inventory data exported successfully.');
+        $products = Product::whereNull('archived_at')
+            ->where('status', 'Active')
+            ->orderBy('name')
+            ->get();
+
+        $callback = function () use ($products) {
+            $file = fopen('php://output', 'w');
+            fputcsv($file, ['Product', 'SKU', 'Category', 'Unit', 'Current Stock', 'Minimum Stock', 'Status']);
+
+            foreach ($products as $product) {
+                $currentStock = $product->getStockAttribute();
+                fputcsv($file, [
+                    $product->name,
+                    $product->sku,
+                    $product->category,
+                    $product->unit,
+                    number_format((float) $currentStock, 2, '.', ''),
+                    number_format((float) $product->min_stock_level, 2, '.', ''),
+                    $currentStock <= $product->min_stock_level ? 'Low Stock' : 'Available',
+                ]);
+            }
+
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="inventory_report_'.now()->format('Y-m-d').'.csv"',
+        ]);
     }
 
     public function edit(Inventory $inventory)
@@ -166,7 +191,7 @@ class AdminInventoryController extends Controller
         $request->validate([
             'prod_id' => 'required|exists:products,prod_id',
             'move_type' => 'required|in:Stock_in,Stock_out',
-            'quantity' => 'required|integer|min:1',
+            'quantity' => 'required|numeric|min:0.01',
             'move_date' => 'required|date',
         ]);
         

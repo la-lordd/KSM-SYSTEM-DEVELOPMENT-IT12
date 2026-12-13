@@ -169,7 +169,7 @@
                                                     <option value="{{ $product->prod_id }}" 
                                                         data-price="{{ $product->price }}"
                                                         data-unit="{{ $product->unit }}"
-                                                        data-stock="{{ $product->inventories->first()?->curr_stock ?? 0 }}">
+                                                        data-stock="{{ rtrim(rtrim(number_format((float) ($product->inventories->first()?->curr_stock ?? 0), 2, '.', ''), '0'), '.') }}">
                                                         {{ $product->sku }} — {{ $product->name }} ({{ $product->category }})
                                                     </option>
                                                 @endforeach
@@ -178,7 +178,7 @@
                                         <td class="product-price">₱0.00</td>
                                         <td class="product-stock">0</td>
                                         <td>
-                                            <input type="number" name="products[{{$i}}][quantity]" class="form-control quantity-input" min="0" step="1" value="0">
+                                            <input type="number" name="products[{{$i}}][quantity]" class="form-control quantity-input" min="0" step="0.01" value="0">
                                             <small class="unit-text text-muted"></small>
                                         </td>
                                         <td class="product-subtotal">₱0.00</td>

@@ -184,7 +184,7 @@
                             <td>{{ $detail->product?->name ?? 'Product no longer available' }}</td>
                             <td>{{ $detail->product?->category ?? 'N/A' }}</td>
                             <td>₱{{ number_format($detail->unit_price ?? $detail->product?->price ?? 0, 2) }}</td>
-                            <td>{{ $detail->quantity }} {{ $detail->product?->unit }}</td>
+                            <td>{{ rtrim(rtrim(number_format((float) $detail->quantity, 2, '.', ''), '0'), '.') }} {{ $detail->product?->unit }}</td>
                             <td class="text-right">₱{{ number_format($detail->subtotal, 2) }}</td>
                         </tr>
                         @empty

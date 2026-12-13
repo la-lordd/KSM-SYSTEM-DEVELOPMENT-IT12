@@ -46,8 +46,8 @@
                         @forelse($lowStockProducts as $product)
                             <tr>
                                 <td>{{ $product->name }}</td>
-                                <td>{{ $product->getStockAttribute() }} {{ $product->unit }}</td>
-                                <td>{{ $product->min_stock_level }} {{ $product->unit }}</td>
+                                <td>{{ rtrim(rtrim(number_format((float) $product->getStockAttribute(), 2, '.', ''), '0'), '.') }} {{ $product->unit }}</td>
+                                <td>{{ rtrim(rtrim(number_format((float) $product->min_stock_level, 2, '.', ''), '0'), '.') }} {{ $product->unit }}</td>
                             </tr>
                         @empty
                             <tr><td colspan="3" class="text-center text-muted py-4">No products are below their minimum stock level.</td></tr>

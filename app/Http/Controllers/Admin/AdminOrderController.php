@@ -97,7 +97,7 @@ class AdminOrderController extends Controller
             'order_type' => 'required|in:Retail,Bulk',
             'products' => 'required|array|min:1',
             'products.*.prod_id' => 'nullable|integer',
-            'products.*.quantity' => 'nullable|integer|min:0',
+            'products.*.quantity' => 'nullable|numeric|min:0',
             'delivery_date' => 'nullable|date',
             'street' => 'nullable|string|max:255',
             'city' => 'nullable|string|max:255',
@@ -114,7 +114,7 @@ class AdminOrderController extends Controller
             throw ValidationException::withMessages(['products' => 'Select at least one product.']);
         }
 
-        if ($lines->contains(fn (array $line) => (int) ($line['quantity'] ?? 0) < 1)) {
+        if ($lines->contains(fn (array $line) => (float) ($line['quantity'] ?? 0) < 0.01)) {
             throw ValidationException::withMessages(['products' => 'Each selected product must have a quantity of at least one.']);
         }
 
@@ -149,8 +149,8 @@ class AdminOrderController extends Controller
                     ->orderByDesc('inv_id')
                     ->lockForUpdate()
                     ->first();
-                $availableStock = (int) ($latestInventory?->curr_stock ?? 0);
-                $quantity = (int) $line['quantity'];
+                $availableStock = (float) ($latestInventory?->curr_stock ?? 0);
+                $quantity = (float) $line['quantity'];
 
                 if ($quantity > $availableStock) {
                     throw ValidationException::withMessages([
@@ -339,7 +339,7 @@ class AdminOrderController extends Controller
             'order_type' => 'required|in:Retail,Bulk',
             'products' => 'nullable|array',
             'products.*.prod_id' => 'nullable|exists:products,prod_id',
-            'products.*.quantity' => 'nullable|integer|min:0',
+            'products.*.quantity' => 'nullable|numeric|min:0',
             'delivery_date' => 'nullable|date',
             'street' => 'nullable|string',
             'city' => 'nullable|string',
@@ -382,7 +382,7 @@ class AdminOrderController extends Controller
                     }
                     
                     $productId = $productData['prod_id'];
-                    $quantity = (int)$productData['quantity'] ?? 0;
+                    $quantity = (float) ($productData['quantity'] ?? 0);
                     $updatedProductIds[] = $productId;
                     
                     // Skip if quantity is zero
@@ -780,7 +780,7 @@ class AdminOrderController extends Controller
                     $product = Product::where('status', 'Active')
                         ->whereNull('archived_at')
                         ->findOrFail($productData['prod_id']);
-                    $quantity = intval($productData['quantity']);
+                    $quantity = (float) $productData['quantity'];
                     
                     if ($quantity <= 0) continue;
                     
@@ -823,7 +823,7 @@ class AdminOrderController extends Controller
             'order_type' => 'required|in:Retail,Bulk',
             'products' => 'required|array|min:1',
             'products.*.prod_id' => 'nullable|integer',
-            'products.*.quantity' => 'nullable|integer|min:0',
+            'products.*.quantity' => 'nullable|numeric|min:0',
             'delivery_date' => 'nullable|date',
             'street' => 'nullable|string|max:255',
             'city' => 'nullable|string|max:255',
@@ -840,7 +840,7 @@ class AdminOrderController extends Controller
             throw ValidationException::withMessages(['products' => 'Select at least one product.']);
         }
 
-        if ($lines->contains(fn (array $line) => (int) ($line['quantity'] ?? 0) < 1)) {
+        if ($lines->contains(fn (array $line) => (float) ($line['quantity'] ?? 0) < 0.01)) {
             throw ValidationException::withMessages(['products' => 'Each selected product must have a quantity of at least one.']);
         }
 
@@ -877,8 +877,8 @@ class AdminOrderController extends Controller
                 ]);
             }
 
-            $quantity = (int) $line['quantity'];
-            $availableStock = (int) ($product->inventories()->latest('inv_id')->value('curr_stock') ?? 0);
+            $quantity = (float) $line['quantity'];
+            $availableStock = (float) ($product->inventories()->latest('inv_id')->value('curr_stock') ?? 0);
             if ($quantity > $availableStock) {
                 throw ValidationException::withMessages([
                     'products' => "{$product->name} only has {$availableStock} available.",

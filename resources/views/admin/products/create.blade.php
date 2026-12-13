@@ -65,7 +65,7 @@
                         </div>
                         <div class="mb-3">
                             <label for="min_stock_level" class="form-label">Minimum Stock Level <span class="text-danger">*</span></label>
-                            <input type="number" min="0" class="form-control @error('min_stock_level') is-invalid @enderror"
+                            <input type="number" min="0" step="0.01" class="form-control @error('min_stock_level') is-invalid @enderror"
                                 id="min_stock_level" name="min_stock_level" value="{{ old('min_stock_level', 10) }}" required>
                             <small class="form-text text-muted">Show a low-stock alert when stock reaches this level.</small>
                             @error('min_stock_level')

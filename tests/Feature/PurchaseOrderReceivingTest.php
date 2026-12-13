@@ -150,13 +150,13 @@ class PurchaseOrderReceivingTest extends TestCase
             'subject_type' => 'Purchase Order',
             'subject_id' => (string) $purchaseOrder->getKey(),
         ]);
-        $this->assertSame(10, $product->fresh()->getStockAttribute());
+        $this->assertSame(10.0, (float) $product->fresh()->getStockAttribute());
 
         $this->post(route('admin.purchase-orders.receive', $purchaseOrder), [
             'received' => [$item->getKey() => 5],
         ])->assertSessionHasErrors();
 
-        $this->assertSame(10, $product->fresh()->getStockAttribute());
+        $this->assertSame(10.0, (float) $product->fresh()->getStockAttribute());
 
         $this->post(route('admin.purchase-orders.receive', $purchaseOrder), [
             'received' => [$item->getKey() => 4],
@@ -166,7 +166,57 @@ class PurchaseOrderReceivingTest extends TestCase
             'purchase_order_id' => $purchaseOrder->getKey(),
             'status' => 'Received',
         ]);
-        $this->assertSame(14, $product->fresh()->getStockAttribute());
+        $this->assertSame(14.0, (float) $product->fresh()->getStockAttribute());
+    }
+
+    public function test_decimal_supplier_receipts_update_decimal_inventory(): void
+    {
+        $supplier = Supplier::create([
+            'company_name' => 'Decimal Supplier',
+            'email' => 'decimal-supplier@example.test',
+            'contact_number' => '09123456789',
+            'street' => 'Main Street',
+            'city' => 'Manila',
+            'province' => 'Metro Manila',
+            'prod_type' => 'Sand',
+        ]);
+        $product = Product::create([
+            'name' => 'Washed Sand',
+            'category' => 'Sand',
+            'unit' => 'cubic meter',
+            'status' => 'Active',
+            'supp_id' => $supplier->supp_id,
+            'min_stock_level' => 1.5,
+        ]);
+        Inventory::create([
+            'prod_id' => $product->prod_id,
+            'curr_stock' => 2.25,
+            'move_type' => 'Stock_in',
+            'stock_in' => 2.25,
+            'stock_out' => 0,
+            'move_date' => now(),
+        ]);
+        $owner = $this->createUser('owner', RoleAccess::OWNER, 'Admin');
+
+        $this->actingAs($owner)->post(route('admin.purchase-orders.store'), [
+            'supp_id' => $supplier->supp_id,
+            'order_date' => now()->toDateString(),
+            'items' => [[
+                'prod_id' => $product->prod_id,
+                'quantity' => 3.5,
+                'unit_cost' => 250,
+            ]],
+        ])->assertRedirect();
+
+        $purchaseOrder = PurchaseOrder::firstOrFail();
+        $item = $purchaseOrder->items()->firstOrFail();
+
+        $this->post(route('admin.purchase-orders.receive', $purchaseOrder), [
+            'received' => [$item->getKey() => 1.25],
+        ])->assertRedirect();
+
+        $this->assertSame(3.5, (float) $product->fresh()->getStockAttribute());
+        $this->assertSame(1.25, (float) $item->fresh()->received_quantity);
     }
 
     public function test_staff_login_requires_a_matching_password(): void
@@ -329,7 +379,7 @@ class PurchaseOrderReceivingTest extends TestCase
         ])->assertRedirect(route('admin.dashboard'));
 
         $this->assertSame(75.0, (float) $product->fresh()->price);
-        $this->assertSame(4, $product->fresh()->getStockAttribute());
+        $this->assertSame(4.0, (float) $product->fresh()->getStockAttribute());
     }
 
     public function test_cashier_product_catalog_shows_an_empty_state_when_no_products_exist(): void
@@ -652,7 +702,7 @@ class PurchaseOrderReceivingTest extends TestCase
         $order = Order::firstOrFail();
         $this->assertSame((int) $cashier->getKey(), (int) $order->created_by);
         $this->assertSame(75.0, (float) $order->total_amount);
-        $this->assertSame(3, $product->fresh()->getStockAttribute());
+        $this->assertSame(3.0, (float) $product->fresh()->getStockAttribute());
         $this->assertDatabaseHas('order_details', [
             'order_id' => $order->order_id,
             'prod_id' => $product->prod_id,
@@ -725,7 +775,7 @@ class PurchaseOrderReceivingTest extends TestCase
         ])->assertSessionHasErrors('products');
 
         $this->assertDatabaseCount('orders', 0);
-        $this->assertSame(1, $product->fresh()->getStockAttribute());
+        $this->assertSame(1.0, (float) $product->fresh()->getStockAttribute());
         $this->assertDatabaseCount('payments', 0);
     }
 
@@ -816,7 +866,7 @@ class PurchaseOrderReceivingTest extends TestCase
         $this->assertSame(19, $productCount);
         $this->assertSame($productCount, Product::count());
         $this->assertSame(99, (int) $washedSand->fresh()->min_stock_level);
-        $this->assertSame(3, Product::where('name', 'Crusher Run')->firstOrFail()->getStockAttribute());
+        $this->assertSame(3.0, (float) Product::where('name', 'Crusher Run')->firstOrFail()->getStockAttribute());
     }
 
     private function createUser(string $username, string $role, string $position): User

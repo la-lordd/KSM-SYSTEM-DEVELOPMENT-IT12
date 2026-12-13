@@ -19,6 +19,12 @@ class PurchaseOrderItem extends Model
         'unit_cost',
     ];
 
+    protected $casts = [
+        'quantity' => 'decimal:2',
+        'received_quantity' => 'decimal:2',
+        'unit_cost' => 'decimal:2',
+    ];
+
     public function purchaseOrder()
     {
         return $this->belongsTo(PurchaseOrder::class, 'purchase_order_id', 'purchase_order_id');

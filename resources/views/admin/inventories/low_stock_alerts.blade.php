@@ -45,7 +45,7 @@
                                     <td>
                                         <span class="fw-bold">{{ $currentStock }} {{ $product->unit }}</span>
                                     </td>
-                                    <td>{{ $product->min_stock_level }} {{ $product->unit }}</td>
+                                    <td>{{ rtrim(rtrim(number_format((float) $product->min_stock_level, 2, '.', ''), '0'), '.') }} {{ $product->unit }}</td>
                                     <td>{{ $lastUpdated ? $lastUpdated->format('M d, Y H:i') : 'N/A' }}</td>
                                     <td>{{ $product->supplier->company_name ?? 'N/A' }}</td>
                                     <td>

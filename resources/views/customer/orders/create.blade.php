@@ -78,6 +78,7 @@
                                         <input type="number" 
                                             name="products[{{ $product->prod_id }}][quantity]" 
                                             min="0" 
+                                            step="0.01"
                                             max="{{ $product->getStockAttribute() }}" 
                                             value="{{ (isset($selectedProduct) && $selectedProduct->prod_id == $product->prod_id) ? 1 : 0 }}" 
                                             class="form-control product-quantity" 
@@ -128,10 +129,10 @@
     $(document).ready(function() {
         // Calculate subtotal and total when quantities change
         $('.product-quantity').on('input', function() {
-            let quantity = parseInt($(this).val()) || 0;
+            let quantity = parseFloat($(this).val()) || 0;
             let price = parseFloat($(this).data('price'));
             let subtotal = quantity * price;
-            let maxStock = parseInt($(this).attr('max'));
+            let maxStock = parseFloat($(this).attr('max'));
             
             // Check if quantity exceeds available stock
             if (quantity > maxStock) {
@@ -169,7 +170,7 @@
         function updateTotal() {
             let subtotal = 0;
             $('.product-quantity').each(function() {
-                let quantity = parseInt($(this).val()) || 0;
+                let quantity = parseFloat($(this).val()) || 0;
                 let price = parseFloat($(this).data('price'));
                 subtotal += quantity * price;
             });

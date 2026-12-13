@@ -98,7 +98,7 @@
                                 </div>
                                 <input type="number" class="form-control @error('quantity') is-invalid @enderror" 
                                        id="quantity" name="quantity" value="{{ $inventory->move_type === 'Stock_in' ? $inventory->stock_in : $inventory->stock_out }}" 
-                                       required min="1">
+                                       required min="0.01" step="0.01">
                                 <div class="input-group-append">
                                     <span class="input-group-text">{{ $inventory->product->unit }}</span>
                                 </div>
@@ -187,7 +187,7 @@
         // Calculate and update the projected stock based on user input
         function updateProjectedStock() {
             const moveType = $('#move_type').val();
-            const quantity = parseInt($('#quantity').val()) || 0;
+            const quantity = parseFloat($('#quantity').val()) || 0;
             
             // Get the previous stock from the controller's calculation
             const previousStock = {{ $inventory->move_type === 'Stock_in' ? 

@@ -222,9 +222,9 @@
                                 </td>
                                 <td class="text-center">
                                     <span class="badge {{ $product->getStockAttribute() <= $product->min_stock_level ? 'bg-danger' : 'bg-success' }}">
-                                        {{ $product->getStockAttribute() }} {{ $product->unit }}
+                                        {{ rtrim(rtrim(number_format((float) $product->getStockAttribute(), 2, '.', ''), '0'), '.') }} {{ $product->unit }}
                                     </span>
-                                    <div class="small text-muted">Reorder at {{ $product->min_stock_level }}</div>
+                                    <div class="small text-muted">Reorder at {{ rtrim(rtrim(number_format((float) $product->min_stock_level, 2, '.', ''), '0'), '.') }}</div>
                                 </td>
                                 <td>
                                     @if($product->archived_at)

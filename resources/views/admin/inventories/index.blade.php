@@ -215,7 +215,7 @@
                                 </td>
                                 <td>{{ $inventory->stock_in > 0 ? $inventory->stock_in : '-' }}</td>
                                 <td>{{ $inventory->stock_out > 0 ? $inventory->stock_out : '-' }}</td>
-                                <td>{{ $inventory->curr_stock }} {{ $inventory->product->unit }}</td>
+                                <td>{{ rtrim(rtrim(number_format((float) $inventory->curr_stock, 2, '.', ''), '0'), '.') }} {{ $inventory->product->unit }}</td>
                                 <td>
                                     <div class="btn-group" role="group" style="column-gap: 0.25rem">
                                         <a href="{{ route('admin.inventories.show', $inventory->inv_id) }}" class="btn btn-sm btn-secondary" title="View Details">
