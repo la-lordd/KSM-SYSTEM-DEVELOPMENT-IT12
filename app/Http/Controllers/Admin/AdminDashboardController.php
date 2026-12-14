@@ -83,7 +83,6 @@ class AdminDashboardController extends Controller
                 'monthRevenue' => $analytics['monthRevenue'],
                 'salesChartData' => $analytics['salesChartData'],
                 'recentOrders' => Order::with('customer')->latest('order_date')->limit(8)->get(),
-                'recentAuditLogs' => AuditLog::latest('created_at')->limit(5)->get(),
                 'lowStockCount' => $lowStockProducts->count(),
                 'lowStockProducts' => $lowStockProducts->take(5),
             ]);

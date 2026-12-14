@@ -2,7 +2,7 @@
     <div class="container">
         <a class="navbar-brand d-flex align-items-center" href="{{ url('/') }}">
             <div class="navbar-logo-circle me-2">
-                <img src="{{ asset('images/logo.png') }}" alt="KSM SeaPlus+">
+                <img src="{{ asset('images/logo.png') }}" alt="KSM Co.">
             </div>
             <span class="myrtle-text fw-bold">KSM Sand&amp;Gravel</span>
         </a>

@@ -3,7 +3,7 @@
         <div class="row g-4">
             <div class="col-lg-4 col-md-6">
                 <div class="mb-3">
-                    <img src="{{ asset('images/logo.png') }}" alt="KSM SeaPlus+" height="50" class="mb-2">
+                    <img src="{{ asset('images/logo.png') }}" alt="KSM Co." height="50" class="mb-2">
                     <h5 class="gold-text">KSM Sand&Gravel</h5>
                 </div>
                 <p class="opacity-75">Your trusted provider of quality sand, gravel, and construction materials.</p>
@@ -73,7 +73,7 @@
         
         <div class="row align-items-center">
             <div class="col-md-6 text-center text-md-start">
-                <p class="mb-0 opacity-75">&copy; {{ date('Y') }} KSM SeaPlus+. All rights reserved.</p>
+                <p class="mb-0 opacity-75">&copy; {{ date('Y') }} KSM Co. All rights reserved.</p>
             </div>
             <div class="col-md-6 text-center text-md-end">
                 <ul class="list-inline mb-0">

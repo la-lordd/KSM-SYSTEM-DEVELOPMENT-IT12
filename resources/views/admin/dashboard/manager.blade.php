@@ -88,31 +88,13 @@
     </div>
 
     <div class="row align-items-start">
-        <div class="col-lg-6 mb-4">
+        <div class="col-lg-12 mb-4">
             <div class="card shadow">
                 <div class="card-header"><strong>Completed Sales Trend (Last 7 Days)</strong></div>
                 <div class="card-body">
                     <div style="height: 260px; position: relative;">
                         <canvas id="managerSalesTrend" aria-label="Completed sales for the last seven days"></canvas>
                     </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-lg-6 mb-4">
-            <div class="card shadow">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <strong>Recent Audit Activity</strong>
-                    <a href="{{ route('admin.audit-logs.index') }}">View all</a>
-                </div>
-                <div class="list-group list-group-flush" style="max-height: 260px; overflow-y: auto; overscroll-behavior: contain;">
-                    @forelse($recentAuditLogs as $log)
-                        <div class="list-group-item text-break">
-                            <div class="small text-muted">{{ $log->created_at->format('M d, Y h:i A') }} · {{ $log->actor_name }}</div>
-                            <div>{{ $log->description }}</div>
-                        </div>
-                    @empty
-                        <div class="list-group-item text-muted">No audit activity has been recorded yet.</div>
-                    @endforelse
                 </div>
             </div>
         </div>

@@ -58,7 +58,7 @@ class PaymentController extends Controller
             $qrData = [
                 'amount' => $remainingAmount,
                 'reference' => $paymentReference,
-                'recipient' => 'KSM SeaPlus+',
+                'recipient' => 'KSM Co.',
                 'message' => 'Payment for Order #' . $order->order_id
             ];
             

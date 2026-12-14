@@ -591,7 +591,7 @@ class PurchaseOrderReceivingTest extends TestCase
             ->assertSee('Monthly Revenue Trend');
     }
 
-    public function test_audit_logs_are_visible_to_owner_and_manager_but_not_cashier(): void
+    public function test_audit_logs_are_visible_only_to_owner(): void
     {
         $owner = $this->createUser('owner', RoleAccess::OWNER, 'Admin');
         $manager = $this->createUser('manager', RoleAccess::STORE_MANAGER, 'Manager');
@@ -614,8 +614,14 @@ class PurchaseOrderReceivingTest extends TestCase
             ->assertSee('Staff Member');
 
         $this->actingAs($manager)
-            ->get(route('admin.audit-logs.index'))
-            ->assertOk();
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertDontSee('Recent Audit Activity')
+            ->assertDontSee('Product Washed Sand archived.')
+            ->assertDontSee('Audit Logs');
+
+        $this->get(route('admin.audit-logs.index'))
+            ->assertRedirect(route('admin.dashboard'));
 
         $this->actingAs($cashier)
             ->get(route('admin.audit-logs.index'))

@@ -7,7 +7,7 @@
             <div class="card auth-card shadow-lg rounded-lg hover-card">
                 <div class="card-header bg-white text-center py-4">
                     <div class="logo-circle mx-auto mb-3">
-                        <img src="{{ asset('images/logo.png') }}" alt="KSM SeaPlus+">
+                        <img src="{{ asset('images/logo.png') }}" alt="KSM Co.">
                     </div>
                     <h3 class="m-0"><i class="fas fa-user-plus me-2 gold-text"></i> <span class="myrtle-text fw-bold">Create Account</span></h3>
                 </div>

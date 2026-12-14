@@ -14,7 +14,7 @@
 
                 <div class="card-body p-4">
                     <div class="mb-4 lead">
-                        This privacy notice discloses the privacy practices for KSM SeaPlus+ (the "Company"). This privacy notice applies to information collected by the Company through the website.
+                        This privacy notice discloses the privacy practices for KSM Co. (the "Company"). This privacy notice applies to information collected by the Company through the website.
                     </div>
 
                     <div class="mb-4">

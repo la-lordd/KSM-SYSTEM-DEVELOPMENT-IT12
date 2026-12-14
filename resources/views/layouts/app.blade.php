@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no">
-    <meta name="description" content="KSM SeaPlus+ - Your trusted provider of quality sand, gravel, and construction materials">
-    <meta name="author" content="KSM SeaPlus+">
+    <meta name="description" content="KSM Co. - Your trusted provider of quality sand, gravel, and construction materials">
+    <meta name="author" content="KSM Co.">
     <title>{{ config('app.name', 'KSM Sand & Gravel') }}</title>
     <link rel="icon" type="image/png" href="{{ asset('images/KSM_logo.png') }}">
     

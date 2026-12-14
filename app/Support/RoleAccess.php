@@ -34,7 +34,11 @@ final class RoleAccess
         }
 
         if ($user->role === self::STORE_MANAGER) {
-            return (Str::is('admin.*', $routeName) && ! Str::is('admin.employees.*', $routeName))
+            return (
+                Str::is('admin.*', $routeName)
+                && ! Str::is('admin.employees.*', $routeName)
+                && ! Str::is('admin.audit-logs.*', $routeName)
+            )
                 || $routeName === 'payments.verify-gcash';
         }
 

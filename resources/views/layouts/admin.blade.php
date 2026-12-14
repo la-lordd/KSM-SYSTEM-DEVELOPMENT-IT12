@@ -702,7 +702,7 @@
             </ul>
 
             <div class="p-4 text-center text-light">
-                <small>KSM SeaPlus+ &copy; {{ date('Y') }}</small>
+                <small>KSM Co. &copy; {{ date('Y') }}</small>
             </div>
         </nav>
 
@@ -743,7 +743,7 @@
                                 @elseif(request()->is('admin/suppliers*'))
                                     <i class="fas fa-truck-loading me-2"></i> Suppliers Management
                                 @else
-                                    KSM SeaPlus+ Admin
+                                    KSM Co. Admin
                                 @endif
                             </span>
                         </div>

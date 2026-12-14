@@ -4,7 +4,7 @@
             <div class="position-sticky pt-4">
                 <div class="text-center mb-4 px-3">
                     <div class="logo-circle mx-auto mb-3">
-                        <img src="{{ asset('images/logo.png') }}" alt="KSM SeaPlus+" height="60">
+                        <img src="{{ asset('images/logo.png') }}" alt="KSM Co." height="60">
                     </div>
                     <h6 class="text-light opacity-75 mb-0">Welcome back,</h6>
                     <h5 class="text-white fw-bold">{{ auth()->user()->customer->fname ?? 'Customer' }}</h5>

@@ -74,7 +74,7 @@
     <div class="container">
         <div class="header">
             <h1>INVOICE</h1>
-            <p>KSM SeaPlus+ Construction Materials</p>
+            <p>KSM Co. Construction Materials</p>
         </div>
         
         <div class="row">
