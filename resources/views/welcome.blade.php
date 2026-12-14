@@ -22,7 +22,7 @@
             <h2>About KSM SeaPlus+</h2>
             <p>KSM SeaPlus+ is a leading provider of construction materials in the region, specializing in high-quality sand and gravel products for building projects of all sizes.</p>
             <p>With years of experience in the industry, we have built a reputation for reliability, quality, and excellent customer service.</p>
-            <a href="{{ url('/about') }}" class="btn btn-primary">Learn More About Us</a>
+            <a href="{{ route('about') }}" class="btn btn-primary">Learn More About Us</a>
         </div>
         <div class="col-md-6">
             <img src="{{ asset('images/about-img.jpg') }}" alt="About KSM SeaPlus+" class="img-fluid rounded shadow">

@@ -15,12 +15,12 @@
         <div class="collapse navbar-collapse" id="navbarSupportedContent">
             <ul class="navbar-nav me-auto">
                 <li class="nav-item">
-                    <a class="nav-link px-3 {{ request()->is('about') ? 'active' : '' }}" href="{{ url('/about') }}">
+                    <a class="nav-link px-3 {{ request()->routeIs('about') ? 'active' : '' }}" href="{{ route('about') }}">
                         <i class="fas fa-info-circle me-1"></i> About
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link px-3 {{ request()->is('contact') ? 'active' : '' }}" href="{{ url('/contact') }}">
+                    <a class="nav-link px-3 {{ request()->routeIs('contact') ? 'active' : '' }}" href="{{ route('contact') }}">
                         <i class="fas fa-phone me-1"></i> Contact
                     </a>
                 </li>

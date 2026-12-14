@@ -64,6 +64,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('orders/calculate', [AdminOrderController::class, 'calculate'])->name('orders.calculate');
         Route::get('orders/dashboard', [AdminOrderController::class, 'dashboard'])->name('orders.dashboard');
         Route::get('orders/export', [AdminOrderController::class, 'export'])->name('orders.export');
+        Route::get('orders/{order}/receipt', [AdminOrderController::class, 'receipt'])->name('orders.receipt');
         Route::post('orders/{order}/status', [AdminOrderController::class, 'updateStatus'])->name('orders.update-status');
         Route::post('orders/{order}/payment', [AdminOrderController::class, 'addPayment'])->name('orders.add-payment');
         

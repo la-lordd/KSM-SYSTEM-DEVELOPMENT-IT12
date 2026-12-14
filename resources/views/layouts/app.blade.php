@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no">
     <meta name="description" content="KSM SeaPlus+ - Your trusted provider of quality sand, gravel, and construction materials">
     <meta name="author" content="KSM SeaPlus+">
-    <title>{{ config('app.name', 'KSM SeaPlus+') }}</title>
+    <title>{{ config('app.name', 'KSM Sand & Gravel') }}</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/KSM_logo.png') }}">
     
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">

@@ -6,9 +6,9 @@
         <h1 class="h3 mb-0 text-gray-800">
             <i class="fas fa-calculator"></i> Order Confirmation
         </h1>
-        <a href="{{ route('admin.orders.create') }}" class="btn btn-secondary">
+        <button type="submit" name="_action" value="edit" form="order-confirm-form" formnovalidate class="btn btn-secondary">
             <i class="fas fa-arrow-left me-1"></i> Back to Order Form
-        </a>
+        </button>
     </div>
 
     @if(session('error'))
@@ -140,7 +140,7 @@
                         <i class="fas fa-exclamation-triangle"></i> Please verify all details are correct before placing the order.
                     </div>
                     
-                    <form action="{{ route('admin.orders.store') }}" method="POST">
+                    <form id="order-confirm-form" action="{{ route('admin.orders.store') }}" method="POST">
                         @csrf
                         
                         <!-- Hidden inputs to carry over all the data -->
@@ -165,7 +165,7 @@
                                     <input type="number" step="0.01" min="{{ $orderData['minimum_payment'] }}"
                                            max="{{ $orderData['pay_method'] === 'GCash' ? $orderData['total_amount'] : '' }}"
                                            class="form-control" id="amount_tendered" name="amount_tendered"
-                                           value="{{ old('amount_tendered', $orderData['total_amount']) }}" required>
+                                           value="{{ old('amount_tendered', $orderData['amount_tendered'] ?? $orderData['total_amount']) }}" required>
                                 </div>
                                 <small class="text-muted">Minimum payment: ₱{{ number_format($orderData['minimum_payment'], 2) }}</small>
                                 @if($orderData['pay_method'] === 'Cash')
@@ -178,7 +178,7 @@
                             <div class="mb-3">
                                 <label for="reference_number" class="form-label fw-bold">GCash Reference Number</label>
                                 <input type="text" class="form-control" id="reference_number" name="reference_number"
-                                       value="{{ old('reference_number') }}" maxlength="100" required>
+                                       value="{{ old('reference_number', $orderData['reference_number'] ?? '') }}" maxlength="100" required>
                             </div>
                         @endif
                         
@@ -188,9 +188,9 @@
                         @endforeach
                         
                         <div class="d-grid gap-2 mt-4">
-                            <a href="{{ route('admin.orders.create') }}" class="btn btn-secondary">
+                            <button type="submit" name="_action" value="edit" formnovalidate class="btn btn-secondary">
                                 <i class="fas fa-edit"></i> Edit Order
-                            </a>
+                            </button>
                             <button type="submit" class="btn btn-primary">
                                 <i class="fas fa-check-circle"></i> Confirm & Place Order
                             </button>

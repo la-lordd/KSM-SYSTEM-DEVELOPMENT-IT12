@@ -29,12 +29,12 @@
                         </a>
                     </li>
                     <li class="mb-2">
-                        <a href="{{ url('/about') }}" class="text-white">
+                        <a href="{{ route('about') }}" class="text-white">
                             <i class="fas fa-chevron-right me-2 small gold-text"></i> About Us
                         </a>
                     </li>
                     <li class="mb-2">
-                        <a href="{{ url('/contact') }}" class="text-white">
+                        <a href="{{ route('contact') }}" class="text-white">
                             <i class="fas fa-chevron-right me-2 small gold-text"></i> Contact Us
                         </a>
                     </li>

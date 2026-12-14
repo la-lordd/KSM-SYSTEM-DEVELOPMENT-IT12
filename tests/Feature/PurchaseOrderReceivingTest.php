@@ -260,17 +260,50 @@ class PurchaseOrderReceivingTest extends TestCase
             ->assertOk();
     }
 
-    public function test_inventory_clerk_cannot_create_products_purchase_orders_or_manual_stock_movements(): void
+    public function test_database_backup_requires_mysql_or_mariadb(): void
+    {
+        config(['database.default' => 'sqlite']);
+
+        $this->artisan('database:backup')
+            ->expectsOutput('Database backups require a MySQL or MariaDB connection.')
+            ->assertExitCode(1);
+    }
+
+    public function test_inventory_clerk_can_record_stock_movements_but_cannot_create_products_or_purchase_orders(): void
     {
         $clerk = $this->createUser('inventory-clerk', RoleAccess::INVENTORY_CLERK, 'Inventory Clerk');
+        $supplier = Supplier::create([
+            'company_name' => 'KSM Supplier',
+            'email' => 'supplier@example.test',
+            'contact_number' => '09123456789',
+            'street' => 'Main Street',
+            'city' => 'Manila',
+            'province' => 'Metro Manila',
+            'prod_type' => 'Sand',
+        ]);
+        $product = Product::create([
+            'name' => 'Stock Movement Sand',
+            'category' => 'Sand',
+            'unit' => 'cubic meter',
+            'status' => 'Active',
+            'supp_id' => $supplier->supp_id,
+            'min_stock_level' => 3,
+        ]);
 
         $this->actingAs($clerk)
             ->post(route('admin.products.store'), [])
             ->assertRedirect(route('admin.dashboard'));
         $this->post(route('admin.purchase-orders.store'), [])
             ->assertRedirect(route('admin.dashboard'));
-        $this->post(route('admin.inventories.store'), [])
-            ->assertRedirect(route('admin.dashboard'));
+        $this->get(route('admin.inventories.create'))->assertOk();
+        $this->post(route('admin.inventories.store'), [
+            'prod_id' => $product->prod_id,
+            'move_type' => 'Stock_in',
+            'quantity' => 4,
+            'move_date' => now()->toDateString(),
+        ])->assertRedirect(route('admin.inventories.index'));
+
+        $this->assertSame(4.0, (float) $product->fresh()->getStockAttribute());
     }
 
     public function test_store_manager_can_monitor_staff_without_user_management_access(): void
@@ -608,6 +641,8 @@ class PurchaseOrderReceivingTest extends TestCase
         $this->actingAs($cashier)
             ->get(route('admin.orders.show', $orderId))
             ->assertRedirect(route('admin.dashboard'));
+        $this->get(route('admin.orders.receipt', $orderId))
+            ->assertRedirect(route('admin.dashboard'));
     }
 
     public function test_cashier_order_list_only_contains_their_sales(): void
@@ -677,16 +712,49 @@ class PurchaseOrderReceivingTest extends TestCase
             ->assertSee($product->sku)
             ->assertSee('Search by product name or code')
             ->assertSee('data-stock="4"', false);
-        $this->post(route('admin.orders.calculate'), [
+        $orderFormData = [
             'cus_id' => $customer->cus_id,
             'pay_method' => 'Cash',
             'order_type' => 'Retail',
             'delivery_cost' => 10,
+            'street' => '123 Main Street',
+            'city' => 'Manila',
+            'province' => 'Metro Manila',
+            'special_instructions' => 'Call before delivery',
             'products' => [
                 ['prod_id' => $product->prod_id, 'quantity' => 1],
             ],
-        ])->assertOk()
+        ];
+
+        $this->post(route('admin.orders.calculate'), $orderFormData)
+            ->assertOk()
             ->assertViewHas('orderData', fn (array $orderData) => $orderData['total_amount'] === 85.0);
+
+        $this->post(route('admin.orders.store'), array_merge($orderFormData, [
+            '_action' => 'edit',
+            'amount_tendered' => 100,
+        ]))->assertRedirect(route('admin.orders.create', ['restore' => 1]));
+
+        $this->get(route('admin.orders.create', ['restore' => 1]))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'name="products[0][prod_id]"',
+                'value="'.$product->prod_id.'"',
+                'selected',
+            ], false)
+            ->assertSee('name="products[0][quantity]" class="form-control quantity-input" min="0" step="0.01" value="1"', false)
+            ->assertSee('name="amount_tendered" value="100"', false)
+            ->assertViewHas('formData', fn (array $formData) => $formData['cus_id'] == $customer->cus_id
+                && $formData['street'] === '123 Main Street'
+                && $formData['special_instructions'] === 'Call before delivery'
+                && (float) $formData['amount_tendered'] === 100.0)
+            ->assertViewHas('productRows', fn (array $productRows) => $productRows[0]['prod_id'] == $product->prod_id
+                && (float) $productRows[0]['quantity'] === 1.0);
+
+        $this->post(route('admin.orders.calculate'), array_merge($orderFormData, [
+            'amount_tendered' => 100,
+        ]))->assertOk()
+            ->assertViewHas('orderData', fn (array $orderData) => (float) $orderData['amount_tendered'] === 100.0);
 
         $this->actingAs($cashier)->post(route('admin.orders.store'), [
             'cus_id' => $customer->cus_id,
@@ -716,6 +784,11 @@ class PurchaseOrderReceivingTest extends TestCase
             'outstanding_balance' => 0,
             'pay_status' => 'Paid',
         ]);
+        $this->get(route('admin.orders.receipt', $order))
+            ->assertOk()
+            ->assertSee('SALES RECEIPT')
+            ->assertSee('Sale Sand')
+            ->assertSee('₱75.00');
         $this->assertDatabaseHas('audit_logs', [
             'action' => 'sale.created',
             'subject_type' => 'Order',

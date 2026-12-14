@@ -14,9 +14,9 @@
             <a href="{{ route('admin.orders.index') }}" class="btn btn-secondary mr-2">
                 <i class="fas fa-arrow-left"></i> Back to Orders
             </a>
-            <button type="button" class="btn btn-success mr-2 no-print" onclick="window.print()">
+            <a href="{{ route('admin.orders.receipt', $order->order_id) }}" target="_blank" rel="noopener" class="btn btn-success mr-2 no-print">
                 <i class="fas fa-print"></i> Print Receipt
-            </button>
+            </a>
             @if($canEditOrder)
             <a href="{{ route('admin.orders.edit', $order->order_id) }}" class="btn btn-warning mr-2">
                 <i class="fas fa-edit"></i> Edit Order

@@ -79,9 +79,27 @@ class AdminOrderController extends Controller
             ->orderBy('name')
             ->get();
         
-        $selectedCustomerId = $request->query('customer_id');
+        $draft = $request->boolean('restore')
+            ? $request->session()->pull('sale_draft', [])
+            : [];
+        $formData = array_replace($draft, $request->session()->get('_old_input', []));
+        $selectedCustomerId = $formData['cus_id'] ?? $request->query('customer_id');
+        $productRows = $formData['products'] ?? [];
+        $productRows = is_array($productRows)
+            ? array_map(static fn ($row) => is_array($row) ? $row : [], array_values($productRows))
+            : [];
 
-        return view('admin.orders.create', compact('customers', 'products', 'selectedCustomerId'));
+        while (count($productRows) < 5) {
+            $productRows[] = ['prod_id' => '', 'quantity' => 0];
+        }
+
+        return view('admin.orders.create', compact(
+            'customers',
+            'products',
+            'selectedCustomerId',
+            'formData',
+            'productRows'
+        ));
     }
 
     /**
@@ -89,6 +107,25 @@ class AdminOrderController extends Controller
      */
     public function store(Request $request)
     {
+        if ($request->input('_action') === 'edit') {
+            $request->session()->put('sale_draft', $request->only([
+                'cus_id',
+                'pay_method',
+                'amount_tendered',
+                'reference_number',
+                'order_type',
+                'products',
+                'delivery_date',
+                'street',
+                'city',
+                'province',
+                'special_instructions',
+                'delivery_cost',
+            ]));
+
+            return redirect()->route('admin.orders.create', ['restore' => 1]);
+        }
+
         $validated = $request->validate([
             'cus_id' => 'required|exists:customers,cus_id',
             'pay_method' => 'required|in:Cash,Cash on Delivery,GCash',
@@ -275,6 +312,8 @@ class AdminOrderController extends Controller
             return $order;
         });
 
+        $request->session()->forget('sale_draft');
+
         return redirect()->route('admin.orders.show', $order->order_id)
             ->with('success', 'Sale completed successfully.');
     }
@@ -296,17 +335,41 @@ class AdminOrderController extends Controller
             'payments',
         ]);
 
+        $orderSummary = $this->buildOrderSummary($order);
+
+        return view('admin.orders.show', compact('order', 'orderSummary'));
+    }
+
+    public function receipt(Order $order)
+    {
+        if (! request()->user()->canAccessOrder($order)) {
+            return redirect()->route('admin.dashboard')
+                ->with('error', 'You are not authorized to view that receipt.');
+        }
+
+        $order->load([
+            'customer',
+            'orderDetails.product',
+            'delivery',
+            'payments',
+        ]);
+
+        $orderSummary = $this->buildOrderSummary($order);
+
+        return view('admin.orders.receipt', compact('order', 'orderSummary'));
+    }
+
+    private function buildOrderSummary(Order $order): array
+    {
         $subtotal = $order->orderDetails->sum('subtotal');
         $deliveryCost = (float) ($order->delivery?->delivery_cost ?? 0);
 
-        $orderSummary = [
+        return [
             'subtotal' => $subtotal,
             'delivery_cost' => $deliveryCost,
             'total_paid' => $order->payments->sum('amount_paid'),
             'total_due' => $subtotal + $deliveryCost,
         ];
-
-        return view('admin.orders.show', compact('order', 'orderSummary'));
     }
 
     /**
@@ -820,6 +883,8 @@ class AdminOrderController extends Controller
         $validated = $request->validate([
             'cus_id' => 'required|exists:customers,cus_id',
             'pay_method' => 'required|in:Cash,Cash on Delivery,GCash',
+            'amount_tendered' => 'nullable|numeric|min:0',
+            'reference_number' => 'nullable|string|max:100',
             'order_type' => 'required|in:Retail,Bulk',
             'products' => 'required|array|min:1',
             'products.*.prod_id' => 'nullable|integer',
@@ -852,6 +917,8 @@ class AdminOrderController extends Controller
         $orderData = [
             'cus_id' => $validated['cus_id'],
             'pay_method' => $validated['pay_method'],
+            'amount_tendered' => $validated['amount_tendered'] ?? null,
+            'reference_number' => $validated['reference_number'] ?? null,
             'order_type' => $validated['order_type'],
             'delivery_date' => $validated['delivery_date'] ?? null,
             'street' => $validated['street'] ?? null,
@@ -912,7 +979,7 @@ class AdminOrderController extends Controller
         $orderData['minimum_payment'] = $validated['order_type'] === 'Bulk'
             ? round($orderData['total_amount'] * 0.30, 2)
             : $orderData['total_amount'];
-        
+
         return view('admin.orders.calculate', compact('orderData', 'customer'));
     }
 

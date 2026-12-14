@@ -31,6 +31,12 @@
 
     <form action="{{ route('admin.orders.calculate') }}" method="POST">
         @csrf
+        @if(array_key_exists('amount_tendered', $formData))
+            <input type="hidden" name="amount_tendered" value="{{ $formData['amount_tendered'] }}">
+        @endif
+        @if(array_key_exists('reference_number', $formData))
+            <input type="hidden" name="reference_number" value="{{ $formData['reference_number'] }}">
+        @endif
         <div class="row mb-4">
             <div class="col-md-6">
                 <div class="card shadow mb-4 border-left-primary">
@@ -63,9 +69,9 @@
                                 <div class="mb-3">
                                     <label for="pay_method" class="form-label fw-bold"><i class="fas fa-money-bill"></i> Payment Method <span class="text-danger">*</span></label>
                                     <select name="pay_method" id="pay_method" class="form-control @error('pay_method') is-invalid @enderror" required>
-                                        <option value="Cash" {{ old('pay_method') == 'Cash' ? 'selected' : '' }}>Cash</option>
-                                        <option value="Cash on Delivery" {{ old('pay_method') == 'Cash on Delivery' ? 'selected' : '' }}>Cash on Delivery</option>
-                                        <option value="GCash" {{ old('pay_method') == 'GCash' ? 'selected' : '' }}>GCash</option>
+                                        <option value="Cash" {{ old('pay_method', $formData['pay_method'] ?? 'Cash') == 'Cash' ? 'selected' : '' }}>Cash</option>
+                                        <option value="Cash on Delivery" {{ old('pay_method', $formData['pay_method'] ?? 'Cash') == 'Cash on Delivery' ? 'selected' : '' }}>Cash on Delivery</option>
+                                        <option value="GCash" {{ old('pay_method', $formData['pay_method'] ?? 'Cash') == 'GCash' ? 'selected' : '' }}>GCash</option>
                                     </select>
                                     @error('pay_method')
                                         <div class="invalid-feedback">{{ $message }}</div>
@@ -76,8 +82,8 @@
                                 <div class="mb-3">
                                     <label for="order_type" class="form-label fw-bold"><i class="fas fa-tags"></i> Order Type <span class="text-danger">*</span></label>
                                     <select name="order_type" id="order_type" class="form-control @error('order_type') is-invalid @enderror" required>
-                                        <option value="Retail" {{ old('order_type') == 'Retail' ? 'selected' : '' }}>Retail</option>
-                                        <option value="Bulk" {{ old('order_type') == 'Bulk' ? 'selected' : '' }}>Bulk</option>
+                                        <option value="Retail" {{ old('order_type', $formData['order_type'] ?? 'Retail') == 'Retail' ? 'selected' : '' }}>Retail</option>
+                                        <option value="Bulk" {{ old('order_type', $formData['order_type'] ?? 'Retail') == 'Bulk' ? 'selected' : '' }}>Bulk</option>
                                     </select>
                                     @error('order_type')
                                         <div class="invalid-feedback">{{ $message }}</div>
@@ -92,20 +98,20 @@
                         <div class="mb-3">
                             <label for="delivery_date" class="form-label fw-bold"><i class="fas fa-calendar"></i> Delivery Date</label>
                             <input type="date" name="delivery_date" class="form-control" min="{{ date('Y-m-d') }}" 
-                                value="{{ old('delivery_date') }}">
+                                value="{{ old('delivery_date', $formData['delivery_date'] ?? '') }}">
                         </div>
 
                         <div class="row">
                             <div class="col-md-6">
                                 <div class="mb-3">
                                     <label for="street" class="form-label fw-bold"><i class="fas fa-road"></i> Street</label>
-                                    <input type="text" name="street" class="form-control" value="{{ old('street') }}">
+                                    <input type="text" name="street" class="form-control" value="{{ old('street', $formData['street'] ?? '') }}">
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="mb-3">
                                     <label for="city" class="form-label fw-bold"><i class="fas fa-city"></i> City</label>
-                                    <input type="text" name="city" class="form-control" value="{{ old('city') }}">
+                                    <input type="text" name="city" class="form-control" value="{{ old('city', $formData['city'] ?? '') }}">
                                 </div>
                             </div>
                         </div>
@@ -114,7 +120,7 @@
                             <div class="col-md-6">
                                 <div class="mb-3">
                                     <label for="province" class="form-label fw-bold"><i class="fas fa-map"></i> Province</label>
-                                    <input type="text" name="province" class="form-control" value="{{ old('province') }}">
+                                    <input type="text" name="province" class="form-control" value="{{ old('province', $formData['province'] ?? '') }}">
                                 </div>
                             </div>
                             <div class="col-md-6">
@@ -123,7 +129,7 @@
                                     <div class="input-group">
                                         <span class="input-group-text">₱</span>
                                         <input type="number" name="delivery_cost" id="delivery_cost" class="form-control" 
-                                            value="{{ old('delivery_cost', 0) }}" min="0" step="0.01">
+                                            value="{{ old('delivery_cost', $formData['delivery_cost'] ?? 0) }}" min="0" step="0.01">
                                     </div>
                                 </div>
                             </div>
@@ -131,7 +137,7 @@
 
                         <div class="mb-3">
                             <label for="special_instructions" class="form-label fw-bold"><i class="fas fa-clipboard-list"></i> Special Instructions</label>
-                            <textarea name="special_instructions" class="form-control" rows="2">{{ old('special_instructions') }}</textarea>
+                            <textarea name="special_instructions" class="form-control" rows="2">{{ old('special_instructions', $formData['special_instructions'] ?? '') }}</textarea>
                         </div>
                     </div>
                 </div>
@@ -160,13 +166,14 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    @for ($i = 0; $i < 5; $i++)
+                                    @foreach ($productRows as $i => $productRow)
                                     <tr class="product-row">
                                         <td>
                                             <select name="products[{{$i}}][prod_id]" class="form-control product-select">
                                                 <option value="">-- Select Product --</option>
                                                 @foreach($products as $product)
                                                     <option value="{{ $product->prod_id }}" 
+                                                        {{ (string) ($productRow['prod_id'] ?? '') === (string) $product->prod_id ? 'selected' : '' }}
                                                         data-price="{{ $product->price }}"
                                                         data-unit="{{ $product->unit }}"
                                                         data-stock="{{ rtrim(rtrim(number_format((float) ($product->inventories->first()?->curr_stock ?? 0), 2, '.', ''), '0'), '.') }}">
@@ -178,13 +185,13 @@
                                         <td class="product-price">₱0.00</td>
                                         <td class="product-stock">0</td>
                                         <td>
-                                            <input type="number" name="products[{{$i}}][quantity]" class="form-control quantity-input" min="0" step="0.01" value="0">
+                                            <input type="number" name="products[{{$i}}][quantity]" class="form-control quantity-input" min="0" step="0.01" value="{{ $productRow['quantity'] ?? 0 }}">
                                             <small class="unit-text text-muted"></small>
                                         </td>
                                         <td class="product-subtotal">₱0.00</td>
                                         <td><button type="button" class="btn btn-sm btn-outline-danger remove-row" title="Remove row"><i class="fas fa-times"></i></button></td>
                                     </tr>
-                                    @endfor
+                                    @endforeach
                                 </tbody>
                                 <tfoot>
                                     <tr><th colspan="4" class="text-end">Items Subtotal</th><th colspan="2" id="items-subtotal">₱0.00</th></tr>
@@ -229,7 +236,10 @@
 
         const tbody = document.querySelector('#productTable tbody');
         const search = document.getElementById('product-search');
-        let nextIndex = 5;
+        let nextIndex = [...tbody.querySelectorAll('.product-select')].reduce((max, select) => {
+            const index = Number(select.name.match(/\[(\d+)\]/)?.[1] ?? -1);
+            return Math.max(max, index);
+        }, -1) + 1;
         const peso = value => `₱${Number(value || 0).toFixed(2)}`;
 
         function refreshTotals() {
