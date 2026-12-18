@@ -2,6 +2,11 @@
 
 use Illuminate\Support\Str;
 
+$databasePlatform = env('DB_PLATFORM', env('DB_CONNECTION', 'sqlite'));
+$isTiDB = $databasePlatform === 'tidb';
+$mysqlSslCa = env('MYSQL_ATTR_SSL_CA', $isTiDB ? '/etc/ssl/certs/ca-certificates.crt' : null);
+$mysqlSslVerifyServerCert = env('MYSQL_ATTR_SSL_VERIFY_SERVER_CERT', $isTiDB);
+
 return [
 
     /*
@@ -17,7 +22,7 @@ return [
     */
 
     'default' => env('DB_CONNECTION', 'sqlite'),
-    'platform' => env('DB_PLATFORM', env('DB_CONNECTION', 'sqlite')),
+    'platform' => $databasePlatform,
 
     /*
     |--------------------------------------------------------------------------
@@ -60,8 +65,8 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-                PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => env('MYSQL_ATTR_SSL_VERIFY_SERVER_CERT', false),
+                PDO::MYSQL_ATTR_SSL_CA => $mysqlSslCa,
+                PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => $mysqlSslVerifyServerCert,
             ]) : [],
         ],
 
@@ -82,8 +87,8 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-                PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => env('MYSQL_ATTR_SSL_VERIFY_SERVER_CERT', false),
+                PDO::MYSQL_ATTR_SSL_CA => $mysqlSslCa,
+                PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => $mysqlSslVerifyServerCert,
             ]) : [],
         ],
 
