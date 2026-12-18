@@ -51,9 +51,12 @@ class CreateDashboardViews extends Migration
                 END as stock_status,
                 COUNT(od.detail_id) as times_ordered
             FROM products p
-            LEFT JOIN inventories i ON p.prod_id = i.prod_id AND i.inv_id = (
-                SELECT MAX(inv_id) FROM inventories WHERE prod_id = p.prod_id
-            )
+            LEFT JOIN (
+                SELECT prod_id, MAX(inv_id) as inv_id
+                FROM inventories
+                GROUP BY prod_id
+            ) latest_inventory ON p.prod_id = latest_inventory.prod_id
+            LEFT JOIN inventories i ON i.inv_id = latest_inventory.inv_id
             LEFT JOIN order_details od ON p.prod_id = od.prod_id
             GROUP BY p.prod_id, p.name, p.category, i.curr_stock, i.move_date
             ORDER BY times_ordered DESC
