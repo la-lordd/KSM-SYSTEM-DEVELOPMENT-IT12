@@ -1,15 +1,9 @@
 services:
   - type: web
-    name: ksm-pos-system
+    name: "KSM SAND & GRAVEL Co."
     runtime: docker
-    plan: 0.5c-512mb
+    plan: free
     healthCheckPath: /up
-    preDeployCommand: php artisan migrate --force
-    initialDeployHook: php artisan db:seed --class=UserSeeder --force
-    disk:
-      name: product-images
-      mountPath: /var/www/html/storage/app/public
-      sizeGB: 1
     envVars:
       - key: APP_ENV
         value: production
@@ -20,11 +14,9 @@ services:
       - key: APP_URL
         sync: false
       - key: DB_CONNECTION
-        value: pgsql
+        value: mysql
       - key: DB_URL
-        fromDatabase:
-          name: ksm-pos-db
-          property: connectionString
+        sync: false
       - key: SESSION_DRIVER
         value: database
       - key: CACHE_STORE
@@ -35,26 +27,3 @@ services:
         value: public
       - key: LOG_CHANNEL
         value: stderr
-      - key: KSM_ADMIN_EMAIL
-        sync: false
-      - key: KSM_ADMIN_PASSWORD
-        sync: false
-      - key: KSM_MANAGER_EMAIL
-        sync: false
-      - key: KSM_MANAGER_PASSWORD
-        sync: false
-      - key: KSM_CASHIER_EMAIL
-        sync: false
-      - key: KSM_CASHIER_PASSWORD
-        sync: false
-      - key: KSM_INVENTORY_EMAIL
-        sync: false
-      - key: KSM_INVENTORY_PASSWORD
-        sync: false
-
-databases:
-  - name: ksm-pos-db
-    plan: 0.1c-256mb
-    databaseName: ksm_pos
-    user: ksm_pos
-    diskSizeGB: 1
