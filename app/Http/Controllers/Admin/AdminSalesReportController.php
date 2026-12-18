@@ -5,104 +5,41 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Payment;
-use App\Models\OrderDetail;
-use App\Models\Product;
-use App\Models\Pricing;
 use App\Models\SalesReport;
-use App\Models\Employee;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class AdminSalesReportController extends Controller
 {
     public function index(Request $request)
     {
-        // Get date range from request or default to last 30 days
-        $startDate = $request->input('date_from') 
-            ? Carbon::parse($request->input('date_from'))
-            : Carbon::now()->subDays(30);
-            
-        $endDate = $request->input('date_to')
-            ? Carbon::parse($request->input('date_to'))->endOfDay()
+        $validated = $request->validate([
+            'period' => 'sometimes|in:daily,weekly,monthly,quarterly,yearly',
+            'date_from' => 'nullable|date',
+            'date_to' => 'nullable|date|after_or_equal:date_from',
+        ]);
+        $period = $validated['period'] ?? 'daily';
+        $startDate = isset($validated['date_from'])
+            ? Carbon::parse($validated['date_from'])->startOfDay()
+            : $this->defaultStartDateForPeriod($period);
+        $endDate = isset($validated['date_to'])
+            ? Carbon::parse($validated['date_to'])->endOfDay()
             : Carbon::now()->endOfDay();
 
-        // Get daily sales data - only include completed orders
-        $dailySales = Order::select(
-                DB::raw('DATE(created_at) as date'),
-                DB::raw('SUM(total_amount) as total')
-            )
-            ->whereBetween('created_at', [$startDate, $endDate])
-            ->where('order_status', 'Completed') // Only include completed orders
-            ->groupBy(DB::raw('DATE(created_at)'))
-            ->orderBy('date')
-            ->get();
+        $data = $this->buildReportData($startDate, $endDate, $period);
 
-        // Calculate total sales from completed orders
-        $totalSales = $dailySales->sum('total');
-
-        // Get top products - modified to use order_details and only consider completed orders
-        $topProducts = DB::table('order_details')
-            ->join('products', 'order_details.prod_id', '=', 'products.prod_id')
-            ->join('orders', 'order_details.order_id', '=', 'orders.order_id')
-            ->select(
-                'products.name',
-                'products.category',
-                DB::raw('SUM(order_details.quantity) as units_sold'),
-                DB::raw('SUM(order_details.subtotal) as revenue')
-            )
-            ->whereBetween('orders.created_at', [$startDate, $endDate])
-            ->where('orders.order_status', 'Completed') // Only include completed orders
-            ->groupBy('products.prod_id', 'products.name', 'products.category')
-            ->orderByDesc('revenue')
-            ->limit(10)
-            ->get();
-
-        // Get sales by category - only consider completed orders
-        $salesByCategory = DB::table('order_details')
-            ->join('products', 'order_details.prod_id', '=', 'products.prod_id')
-            ->join('orders', 'order_details.order_id', '=', 'orders.order_id')
-            ->select(
-                'products.category',
-                DB::raw('SUM(order_details.subtotal) as total')
-            )
-            ->whereBetween('orders.created_at', [$startDate, $endDate])
-            ->where('orders.order_status', 'Completed') // Only include completed orders
-            ->groupBy('products.category')
-            ->orderByDesc('total')
-            ->get();
-
-        // Get payment methods breakdown - only include Paid payments
-        $paymentMethods = Payment::select(
-                'pay_method',
-                DB::raw('COUNT(*) as count'),
-                DB::raw('SUM(amount_paid) as total')
-            )
-            ->whereBetween('pay_date', [$startDate, $endDate])
-            ->where('pay_status', 'Paid') // Only include paid payments
-            ->groupBy('pay_method')
-            ->orderByDesc('total')
-            ->get();
-
-        return view('admin.sales_reports.index', compact(
-            'totalSales', 
-            'dailySales', 
-            'topProducts', 
-            'salesByCategory', 
-            'paymentMethods',
-            'startDate',
-            'endDate'
-        ));
+        return view('admin.sales_reports.index', $data + compact('startDate', 'endDate', 'period'));
     }
 
     public function export(Request $request)
     {
         // Simple CSV export instead of using Excel package
-        $startDate = $request->input('date_from') 
+        $startDate = $request->input('date_from')
             ? Carbon::parse($request->input('date_from'))
             : Carbon::now()->subDays(30);
-            
+
         $endDate = $request->input('date_to')
             ? Carbon::parse($request->input('date_to'))->endOfDay()
             : Carbon::now()->endOfDay();
@@ -130,34 +67,34 @@ class AdminSalesReportController extends Controller
         // CSV export logic
         $headers = [
             'Order ID', 'Date', 'Customer', 'Total Amount',
-            'Payment Method', 'Payment Status', 'Amount Paid', 'Order Status'
+            'Payment Method', 'Payment Status', 'Amount Paid', 'Order Status',
         ];
-        
-        $callback = function() use($orders, $headers) {
+
+        $callback = function () use ($orders, $headers) {
             $file = fopen('php://output', 'w');
             fputcsv($file, $headers);
-            
+
             foreach ($orders as $order) {
                 fputcsv($file, [
                     $order->order_id,
                     Carbon::parse($order->created_at)->format('M d, Y h:i A'),
-                    $order->fname . ' ' . $order->lname,
+                    $order->fname.' '.$order->lname,
                     number_format($order->total_amount, 2),
                     $order->pay_method,
                     $order->pay_status,
                     number_format($order->amount_paid, 2),
-                    $order->order_status
+                    $order->order_status,
                 ]);
             }
-            
+
             fclose($file);
         };
-        
-        $filename = 'sales_report_' . $startDate->format('Y-m-d') . '_to_' . $endDate->format('Y-m-d') . '.csv';
-        
+
+        $filename = 'sales_report_'.$startDate->format('Y-m-d').'_to_'.$endDate->format('Y-m-d').'.csv';
+
         return response()->stream($callback, 200, [
             'Content-Type' => 'text/csv',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
         ]);
     }
 
@@ -169,97 +106,56 @@ class AdminSalesReportController extends Controller
 
     public function store(Request $request)
     {
-        // Validate the incoming request with more specific rules
         $validated = $request->validate([
+            'report_category' => 'required|in:sales,inventory',
             'report_type' => 'required|in:daily,weekly,monthly,quarterly,yearly',
-            'name' => 'required|string|max:255',
+            'sample_data' => 'sometimes|boolean',
             'description' => 'nullable|string',
             'date_from' => 'required|date',
             'date_to' => 'required|date|after_or_equal:date_from',
         ]);
 
-        DB::beginTransaction();
-        
-        try {
-            // Get current authenticated user's employee ID
-            $currentUser = Auth::user();
-            $employeeId = null;
-            
-            // First try to get from relationship if exists
-            if ($currentUser && $currentUser->employee) {
-                $employeeId = $currentUser->employee->emp_id;
-            } 
-            // If no direct relationship, try to find by email
-            else if ($currentUser) {
-                $employee = Employee::where('email', $currentUser->email)->first();
-                if ($employee) {
-                    $employeeId = $employee->emp_id;
-                }
-            }
-            
-            // If still no employee ID, use a fallback admin employee
-            if (!$employeeId) {
-                $adminEmployee = Employee::where('position', 'Admin')->first();
-                $employeeId = $adminEmployee ? $adminEmployee->emp_id : 1; // Use ID 1 as last resort
-            }
-            
-            // Calculate date ranges based on report type
-            $startDate = Carbon::parse($validated['date_from'])->startOfDay();
-            $endDate = Carbon::parse($validated['date_to'])->endOfDay();
-            
-            // Get the report data based on type
-            $reportData = [];
-            switch ($validated['report_type']) {
-                case 'daily':
-                    $reportData = $this->getDailySalesData($startDate, $endDate);
-                    break;
-                case 'weekly':
-                    $reportData = $this->getWeeklySalesData($startDate, $endDate);
-                    break;
-                case 'monthly':
-                    $reportData = $this->getMonthlySalesData($startDate, $endDate);
-                    break;
-                case 'quarterly':
-                    $reportData = $this->getQuarterlySalesData($startDate, $endDate);
-                    break;
-                case 'yearly':
-                    $reportData = $this->getYearlySalesData($startDate, $endDate);
-                    break;
-            }
-            
-            // Calculate expenses for this period
-            $expenses = $this->calculateExpenses($startDate, $endDate);
-            
-            // Calculate net profit
-            $netProfit = $reportData['totalSales'] - $expenses;
-            
-            // Create the sales report
-            $salesReport = SalesReport::create([
-                'name' => $validated['name'],
-                'description' => $validated['description'],
+        $startDate = Carbon::parse($validated['date_from'])->startOfDay();
+        $endDate = Carbon::parse($validated['date_to'])->endOfDay();
+        $useSampleData = (bool) ($validated['sample_data'] ?? false);
+        $reportData = $useSampleData
+            ? $this->buildSampleReportData($startDate, $endDate, $validated['report_type'])
+            : $this->buildReportData($startDate, $endDate, $validated['report_type']);
+        $category = $validated['report_category'];
+
+        $report = DB::transaction(function () use ($validated, $startDate, $endDate, $reportData, $category, $useSampleData) {
+            $name = $this->nextReportName($category, $startDate, $endDate);
+
+            return SalesReport::create([
+                'name' => $name,
+                'description' => $validated['description']
+                    ?? ($useSampleData ? 'Sample data for demonstration only.' : null),
                 'report_type' => $validated['report_type'],
-                'date_from' => $startDate,
-                'date_to' => $endDate,
+                'report_category' => $category,
+                'date_from' => $startDate->toDateString(),
+                'date_to' => $endDate->toDateString(),
                 'total_sales' => $reportData['totalSales'],
-                'total_expenses' => $expenses,
-                'net_profit' => $netProfit,
+                'total_expenses' => $reportData['totalExpenses'],
+                'net_profit' => $reportData['netProfit'],
                 'date_generated' => now(),
-                'generated_by' => $employeeId, // Ensure generated_by is always populated
-                'parameters' => json_encode([
-                    'reportType' => $validated['report_type'],
-                    'dateRange' => [$startDate->format('Y-m-d'), $endDate->format('Y-m-d')]
-                ]),
+                'generated_by' => Auth::user()?->employee?->emp_id,
+                'parameters' => [
+                    'period' => $validated['report_type'],
+                    'reportCategory' => $category,
+                    'dataSource' => $useSampleData ? 'sample' : 'transactions',
+                    'dateRange' => [$startDate->toDateString(), $endDate->toDateString()],
+                    'salesTrend' => $reportData['salesTrend'],
+                    'topProducts' => $reportData['topProducts']->toArray(),
+                    'salesByCategory' => $reportData['salesByCategory']->toArray(),
+                    'paymentMethods' => $reportData['paymentMethods']->toArray(),
+                    'inventorySummary' => $reportData['inventorySummary'],
+                    'inventoryItems' => $reportData['inventoryItems']->toArray(),
+                ],
             ]);
-            
-            DB::commit();
-            
-            return redirect()->route('admin.sales_reports.show', $salesReport->report_id)
-                ->with('success', 'Sales report has been created successfully');
-                
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return back()->with('error', 'Error creating sales report: ' . $e->getMessage())->withInput();
-        }
+        });
+
+        return redirect()->route('admin.sales_reports.show', $report->report_id)
+            ->with('success', 'Report generated and saved successfully.');
     }
 
     /**
@@ -271,7 +167,7 @@ class AdminSalesReportController extends Controller
         $productCosts = DB::table('order_details')
             ->join('products', 'order_details.prod_id', '=', 'products.prod_id')
             ->join('orders', 'order_details.order_id', '=', 'orders.order_id')
-            ->join('pricing', function($join) {
+            ->join('pricing', function ($join) {
                 $join->on('products.prod_id', '=', 'pricing.prod_id')
                     ->whereNull('pricing.end_date');
             })
@@ -279,54 +175,38 @@ class AdminSalesReportController extends Controller
             ->whereBetween('orders.created_at', [$startDate, $endDate])
             ->where('orders.order_status', 'Completed')
             ->first();
-        
+
         // If we have product costs, add operational expenses estimate
         if ($productCosts && $productCosts->cost > 0) {
             // Add 15% operational costs (staff, utilities, etc.)
             return $productCosts->cost * 1.15;
         }
-        
+
         // Fallback to a simple estimate based on total sales
         // Use our current cost structure estimate
         $totalSales = Order::whereBetween('created_at', [$startDate, $endDate])
             ->where('order_status', 'Completed')
             ->sum('total_amount');
-            
+
         return $totalSales * 0.65; // Estimate: 65% of sales goes to expenses
     }
 
     // Update the show method to use report_id primary key
     public function show($id)
     {
-        // Find the saved report
         $report = SalesReport::findOrFail($id);
-        
-        // Get the date range from the report
-        $startDate = $report->date_from ? Carbon::parse($report->date_from) : Carbon::parse($report->date_generated)->startOfMonth();
-        $endDate = $report->date_to ? Carbon::parse($report->date_to) : Carbon::parse($report->date_generated)->endOfMonth();
-        $parameters = json_decode($report->parameters, true) ?? [];
-        
-        // Get report data based on the report type
-        switch ($report->report_type) {
-            case 'daily':
-                $data = $this->getDailySalesData($startDate, $endDate, $parameters);
-                break;
-            case 'weekly':
-                $data = $this->getWeeklySalesData($startDate, $endDate, $parameters);
-                break;
-            case 'monthly':
-                $data = $this->getMonthlySalesData($startDate, $endDate, $parameters);
-                break;
-            case 'quarterly':
-                $data = $this->getQuarterlySalesData($startDate, $endDate, $parameters);
-                break;
-            case 'yearly':
-                $data = $this->getYearlySalesData($startDate, $endDate, $parameters);
-                break;
-            default:
-                $data = $this->getDailySalesData($startDate, $endDate, $parameters);
+        $startDate = $report->date_from
+            ? Carbon::parse($report->date_from)->startOfDay()
+            : Carbon::parse($report->date_generated)->startOfMonth();
+        $endDate = $report->date_to
+            ? Carbon::parse($report->date_to)->endOfDay()
+            : Carbon::parse($report->date_generated)->endOfMonth();
+        $data = $report->parameters ?? [];
+
+        if (! isset($data['salesTrend'])) {
+            $data = $this->buildReportData($startDate, $endDate, $report->report_type);
         }
-        
+
         return view('admin.sales_reports.show', compact('report', 'data', 'startDate', 'endDate'));
     }
 
@@ -334,7 +214,7 @@ class AdminSalesReportController extends Controller
     {
         // Find the saved report
         $report = SalesReport::findOrFail($id);
-        
+
         return view('admin.sales_reports.edit', compact('report'));
     }
 
@@ -343,31 +223,15 @@ class AdminSalesReportController extends Controller
      */
     public function update(Request $request, $id)
     {
-        // Find the saved report
         $report = SalesReport::findOrFail($id);
-        
-        // Validate the incoming request
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
             'description' => 'nullable|string',
-            'date_from' => 'required|date',
-            'date_to' => 'required|date|after_or_equal:date_from',
-            'report_type' => 'required|in:daily,weekly,monthly,quarterly,yearly',
-            'total_sales' => 'required|numeric|min:0',
-            'total_expenses' => 'required|numeric|min:0',
-            'net_profit' => 'required|numeric',
         ]);
-        
-        // Update the report
-        $report->update($validated + [
-            'parameters' => json_encode($request->except([
-                '_token', '_method', 'name', 'description', 'date_from', 'date_to', 
-                'report_type', 'total_sales', 'total_expenses', 'net_profit'
-            ])),
-        ]);
-        
+
+        $report->update(['description' => $validated['description'] ?? null]);
+
         return redirect()->route('admin.sales_reports.show', $report->report_id)
-                         ->with('success', 'Sales report updated successfully.');
+            ->with('success', 'Report description updated successfully.');
     }
 
     /**
@@ -378,216 +242,304 @@ class AdminSalesReportController extends Controller
         // Find and delete the report
         $report = SalesReport::findOrFail($report_id);
         $report->delete();
-        
+
         return redirect()->route('admin.sales_reports.index')
-                         ->with('success', 'Sales report deleted successfully.');
+            ->with('success', 'Sales report deleted successfully.');
     }
-    
-    // Update the savedReports method to eager load relationships for efficiency
+
     public function savedReports()
     {
         $reports = SalesReport::with(['employee'])
-                    ->orderBy('created_at', 'desc')
-                    ->paginate(10);
+            ->orderBy('created_at', 'desc')
+            ->paginate(10);
+
         return view('admin.sales_reports.saved_reports', compact('reports'));
     }
-    
-    /**
-     * Get daily sales data for a report
-     */
-    private function getDailySalesData($startDate, $endDate, $parameters = [])
+
+    private function buildSampleReportData(Carbon $startDate, Carbon $endDate, string $period): array
     {
-        // Get daily sales data - only include completed orders
-        $dailySales = Order::select(
-                DB::raw('DATE(created_at) as date'),
-                DB::raw('SUM(total_amount) as total')
-            )
+        $salesValues = [];
+        $salesLabels = [];
+        $cursor = $this->periodStart($startDate, $period);
+        $lastPeriod = $this->periodStart($endDate, $period);
+        $index = 0;
+
+        while ($cursor->lte($lastPeriod)) {
+            $salesLabels[] = match ($period) {
+                'daily' => $cursor->format('M d, Y'),
+                'weekly' => 'Week of '.$cursor->format('M d, Y'),
+                'monthly' => $cursor->format('M Y'),
+                'quarterly' => 'Q'.$cursor->quarter.' '.$cursor->year,
+                'yearly' => $cursor->format('Y'),
+            };
+            $salesValues[] = 9500 + (($index * 2750) % 15500) + ($index % 4 === 3 ? 6200 : 0);
+            $cursor = $this->nextPeriod($cursor, $period);
+            $index++;
+        }
+
+        $totalSales = (float) array_sum($salesValues);
+        $transactionCount = max(1, count($salesValues) * 9);
+        $averageOrderValue = $totalSales / $transactionCount;
+        $topProducts = collect([
+            ['name' => 'Washed Sand', 'category' => 'Sand', 'unit' => 'cubic meter', 'units_sold' => 46.5, 'revenue' => $totalSales * 0.28, 'remaining_stock' => 18.5],
+            ['name' => 'Crushed Gravel', 'category' => 'Gravel', 'unit' => 'cubic meter', 'units_sold' => 38, 'revenue' => $totalSales * 0.24, 'remaining_stock' => 12],
+            ['name' => 'Base Course', 'category' => 'Aggregates', 'unit' => 'cubic meter', 'units_sold' => 31.5, 'revenue' => $totalSales * 0.19, 'remaining_stock' => 7.5],
+            ['name' => '3/4 Gravel', 'category' => 'Gravel', 'unit' => 'cubic meter', 'units_sold' => 28, 'revenue' => $totalSales * 0.17, 'remaining_stock' => 4],
+            ['name' => 'Filling Sand', 'category' => 'Sand', 'unit' => 'cubic meter', 'units_sold' => 22, 'revenue' => $totalSales * 0.12, 'remaining_stock' => 2],
+        ])->map(fn (array $product) => (object) $product);
+        $salesByCategory = collect([
+            (object) ['category' => 'Sand', 'total' => $totalSales * 0.4],
+            (object) ['category' => 'Gravel', 'total' => $totalSales * 0.37],
+            (object) ['category' => 'Aggregates', 'total' => $totalSales * 0.23],
+        ]);
+        $paymentMethods = collect([
+            (object) ['pay_method' => 'Cash', 'count' => (int) round($transactionCount * 0.55), 'total' => $totalSales * 0.55],
+            (object) ['pay_method' => 'GCash', 'count' => (int) round($transactionCount * 0.3), 'total' => $totalSales * 0.3],
+            (object) ['pay_method' => 'Cash on Delivery', 'count' => (int) round($transactionCount * 0.15), 'total' => $totalSales * 0.15],
+        ]);
+        $inventoryItems = collect([
+            ['name' => 'Washed Sand', 'category' => 'Sand', 'unit' => 'cubic meter', 'min_stock_level' => 5, 'units_sold' => 46.5, 'remaining_stock' => 18.5],
+            ['name' => 'Crushed Gravel', 'category' => 'Gravel', 'unit' => 'cubic meter', 'min_stock_level' => 5, 'units_sold' => 38, 'remaining_stock' => 12],
+            ['name' => 'Base Course', 'category' => 'Aggregates', 'unit' => 'cubic meter', 'min_stock_level' => 10, 'units_sold' => 31.5, 'remaining_stock' => 7.5],
+            ['name' => '3/4 Gravel', 'category' => 'Gravel', 'unit' => 'cubic meter', 'min_stock_level' => 5, 'units_sold' => 28, 'remaining_stock' => 4],
+            ['name' => 'Filling Sand', 'category' => 'Sand', 'unit' => 'cubic meter', 'min_stock_level' => 5, 'units_sold' => 22, 'remaining_stock' => 2],
+        ])->map(fn (array $item) => (object) $item);
+        $totalExpenses = $totalSales * 0.65;
+
+        return [
+            'totalSales' => $totalSales,
+            'totalExpenses' => $totalExpenses,
+            'netProfit' => $totalSales - $totalExpenses,
+            'transactionCount' => $transactionCount,
+            'averageOrderValue' => $averageOrderValue,
+            'totalUnitsSold' => 166,
+            'salesTrend' => ['labels' => $salesLabels, 'values' => $salesValues],
+            'topProducts' => $topProducts,
+            'inventoryItems' => $inventoryItems,
+            'salesByCategory' => $salesByCategory,
+            'paymentMethods' => $paymentMethods,
+            'inventorySummary' => [
+                'activeProducts' => 24,
+                'productsInStock' => 21,
+                'lowStockProducts' => 3,
+            ],
+        ];
+    }
+
+    private function buildReportData(Carbon $startDate, Carbon $endDate, string $period): array
+    {
+        $completedOrders = Order::whereBetween('created_at', [$startDate, $endDate])
+            ->where('order_status', 'Completed');
+        $totalSales = (float) (clone $completedOrders)->sum('total_amount');
+        $transactionCount = (int) (clone $completedOrders)->count();
+
+        $dailyTotals = Order::select(
+            DB::raw('DATE(created_at) as sales_date'),
+            DB::raw('SUM(total_amount) as total')
+        )
             ->whereBetween('created_at', [$startDate, $endDate])
             ->where('order_status', 'Completed')
             ->groupBy(DB::raw('DATE(created_at)'))
-            ->orderBy('date')
-            ->get();
-            
-        // Calculate total sales
-        $totalSales = $dailySales->sum('total');
-        
-        // Get payment methods breakdown
-        $paymentMethods = Payment::select(
-                'pay_method',
-                DB::raw('COUNT(*) as count'),
-                DB::raw('SUM(amount_paid) as total')
-            )
-            ->whereBetween('pay_date', [$startDate, $endDate])
-            ->where('pay_status', 'Paid')
-            ->groupBy('pay_method')
-            ->orderByDesc('total')
-            ->get();
-            
-        return [
-            'dailySales' => $dailySales,
-            'totalSales' => $totalSales,
-            'paymentMethods' => $paymentMethods
-        ];
-    }
-    
-    /**
-     * Get monthly sales data for a report
-     */
-    private function getMonthlySalesData($startDate, $endDate, $parameters = [])
-    {
-        // Get monthly sales data
-        $monthlySales = Order::select(
-                DB::raw('YEAR(created_at) as year'),
-                DB::raw('MONTH(created_at) as month'),
-                DB::raw('SUM(total_amount) as total')
-            )
-            ->whereBetween('created_at', [$startDate, $endDate])
-            ->where('order_status', 'Completed')
-            ->groupBy(DB::raw('YEAR(created_at)'), DB::raw('MONTH(created_at)'))
-            ->orderBy('year')
-            ->orderBy('month')
-            ->get();
-            
-        $totalSales = $monthlySales->sum('total');
-        
-        return [
-            'monthlySales' => $monthlySales,
-            'totalSales' => $totalSales
-        ];
-    }
-    
-    /**
-     * Get product sales data for a report
-     */
-    private function getProductSalesData($startDate, $endDate, $parameters = [])
-    {
-        // Get top products
-        $topProducts = DB::table('order_details')
-            ->join('products', 'order_details.prod_id', '=', 'products.prod_id')
+            ->orderBy('sales_date')
+            ->get()
+            ->keyBy('sales_date');
+
+        $bucketTotals = [];
+        foreach ($dailyTotals as $date => $dailyTotal) {
+            $bucket = $this->periodStart(Carbon::parse($date), $period)->toDateString();
+            $bucketTotals[$bucket] = ($bucketTotals[$bucket] ?? 0) + (float) $dailyTotal->total;
+        }
+
+        $salesTrend = ['labels' => [], 'values' => []];
+        $cursor = $this->periodStart($startDate, $period);
+        $lastPeriod = $this->periodStart($endDate, $period);
+
+        while ($cursor->lte($lastPeriod)) {
+            $periodKey = $cursor->toDateString();
+
+            $salesTrend['labels'][] = match ($period) {
+                'daily' => $cursor->format('M d, Y'),
+                'weekly' => 'Week of '.$cursor->format('M d, Y'),
+                'monthly' => $cursor->format('M Y'),
+                'quarterly' => 'Q'.$cursor->quarter.' '.$cursor->year,
+                'yearly' => $cursor->format('Y'),
+            };
+            $salesTrend['values'][] = round($bucketTotals[$periodKey] ?? 0, 2);
+            $cursor = $this->nextPeriod($cursor, $period);
+        }
+
+        $latestInventory = DB::table('inventories')
+            ->select('prod_id', DB::raw('MAX(inv_id) as latest_inv_id'))
+            ->groupBy('prod_id');
+        $soldItems = DB::table('order_details')
             ->join('orders', 'order_details.order_id', '=', 'orders.order_id')
-            ->join(DB::raw('(SELECT prod_id, MAX(price_id) as latest_pricing_id FROM pricing GROUP BY prod_id) as latest_pricing'), function($join) {
-                $join->on('products.prod_id', '=', 'latest_pricing.prod_id');
+            ->select('order_details.prod_id', DB::raw('SUM(order_details.quantity) as units_sold'))
+            ->whereBetween('orders.created_at', [$startDate, $endDate])
+            ->where('orders.order_status', 'Completed')
+            ->groupBy('order_details.prod_id');
+        $topProducts = DB::table('order_details')
+            ->join('orders', 'order_details.order_id', '=', 'orders.order_id')
+            ->join('products', 'order_details.prod_id', '=', 'products.prod_id')
+            ->leftJoinSub($latestInventory, 'latest_inventory', function ($join) {
+                $join->on('products.prod_id', '=', 'latest_inventory.prod_id');
             })
-            ->join('pricing', 'latest_pricing.latest_pricing_id', '=', 'pricing.price_id')
+            ->leftJoin('inventories as current_inventory', 'latest_inventory.latest_inv_id', '=', 'current_inventory.inv_id')
             ->select(
                 'products.name',
                 'products.category',
+                'products.unit',
                 DB::raw('SUM(order_details.quantity) as units_sold'),
-                DB::raw('SUM(order_details.quantity * pricing.selling_price) as revenue')
+                DB::raw('SUM(order_details.subtotal) as revenue'),
+                DB::raw('COALESCE(current_inventory.curr_stock, 0) as remaining_stock')
             )
             ->whereBetween('orders.created_at', [$startDate, $endDate])
             ->where('orders.order_status', 'Completed')
-            ->groupBy('products.prod_id', 'products.name', 'products.category')
-            ->orderByDesc('revenue')
-            ->limit(isset($parameters['limit']) ? $parameters['limit'] : 20)
+            ->groupBy('products.prod_id', 'products.name', 'products.category', 'products.unit', 'current_inventory.curr_stock')
+            ->orderByDesc('units_sold')
+            ->limit(10)
             ->get();
-            
-        $totalSales = $topProducts->sum('revenue');
-        
-        return [
-            'products' => $topProducts,
-            'totalSales' => $totalSales
-        ];
-    }
-    
-    /**
-     * Get category sales data for a report
-     */
-    private function getCategorySalesData($startDate, $endDate, $parameters = [])
-    {
-        // Get sales by category
-        $salesByCategory = DB::table('order_details')
-            ->join('products', 'order_details.prod_id', '=', 'products.prod_id')
-            ->join('orders', 'order_details.order_id', '=', 'orders.order_id')
-            ->join(DB::raw('(SELECT prod_id, MAX(price_id) as latest_pricing_id FROM pricing GROUP BY prod_id) as latest_pricing'), function($join) {
-                $join->on('products.prod_id', '=', 'latest_pricing.prod_id');
+
+        $inventoryItems = DB::table('products')
+            ->leftJoinSub($latestInventory, 'latest_inventory', function ($join) {
+                $join->on('products.prod_id', '=', 'latest_inventory.prod_id');
             })
-            ->join('pricing', 'latest_pricing.latest_pricing_id', '=', 'pricing.price_id')
+            ->leftJoin('inventories as current_inventory', 'latest_inventory.latest_inv_id', '=', 'current_inventory.inv_id')
+            ->leftJoinSub($soldItems, 'period_sales', function ($join) {
+                $join->on('products.prod_id', '=', 'period_sales.prod_id');
+            })
+            ->where('products.status', 'Active')
+            ->whereNull('products.archived_at')
             ->select(
+                'products.name',
                 'products.category',
-                DB::raw('SUM(order_details.quantity * pricing.selling_price) as total')
+                'products.unit',
+                'products.min_stock_level',
+                DB::raw('COALESCE(period_sales.units_sold, 0) as units_sold'),
+                DB::raw('COALESCE(current_inventory.curr_stock, 0) as remaining_stock')
             )
+            ->orderBy('remaining_stock')
+            ->orderBy('products.name')
+            ->get();
+
+        $salesByCategory = DB::table('order_details')
+            ->join('orders', 'order_details.order_id', '=', 'orders.order_id')
+            ->join('products', 'order_details.prod_id', '=', 'products.prod_id')
+            ->select('products.category', DB::raw('SUM(order_details.subtotal) as total'))
             ->whereBetween('orders.created_at', [$startDate, $endDate])
             ->where('orders.order_status', 'Completed')
             ->groupBy('products.category')
             ->orderByDesc('total')
             ->get();
-            
-        $totalSales = $salesByCategory->sum('total');
-        
+
+        $paymentMethods = Payment::select(
+            'pay_method',
+            DB::raw('COUNT(*) as count'),
+            DB::raw('SUM(amount_paid) as total')
+        )
+            ->whereBetween('pay_date', [$startDate, $endDate])
+            ->where('pay_status', 'Paid')
+            ->groupBy('pay_method')
+            ->orderByDesc('total')
+            ->get();
+
+        $inventorySummary = DB::table('products')
+            ->leftJoinSub($latestInventory, 'latest_inventory', function ($join) {
+                $join->on('products.prod_id', '=', 'latest_inventory.prod_id');
+            })
+            ->leftJoin('inventories as current_inventory', 'latest_inventory.latest_inv_id', '=', 'current_inventory.inv_id')
+            ->where('products.status', 'Active')
+            ->whereNull('products.archived_at')
+            ->selectRaw('COUNT(*) as active_products')
+            ->selectRaw('SUM(CASE WHEN COALESCE(current_inventory.curr_stock, 0) > 0 THEN 1 ELSE 0 END) as products_in_stock')
+            ->selectRaw('SUM(CASE WHEN COALESCE(current_inventory.curr_stock, 0) <= products.min_stock_level THEN 1 ELSE 0 END) as low_stock_products')
+            ->first();
+
+        $totalExpenses = (float) $this->calculateExpenses($startDate, $endDate);
+
         return [
-            'categories' => $salesByCategory,
-            'totalSales' => $totalSales
+            'totalSales' => $totalSales,
+            'totalExpenses' => $totalExpenses,
+            'netProfit' => $totalSales - $totalExpenses,
+            'transactionCount' => $transactionCount,
+            'averageOrderValue' => $transactionCount > 0 ? $totalSales / $transactionCount : 0,
+            'totalUnitsSold' => (float) DB::table('order_details')
+                ->join('orders', 'order_details.order_id', '=', 'orders.order_id')
+                ->whereBetween('orders.created_at', [$startDate, $endDate])
+                ->where('orders.order_status', 'Completed')
+                ->sum('order_details.quantity'),
+            'salesTrend' => $salesTrend,
+            'topProducts' => $topProducts,
+            'inventoryItems' => $inventoryItems,
+            'salesByCategory' => $salesByCategory,
+            'paymentMethods' => $paymentMethods,
+            'inventorySummary' => [
+                'activeProducts' => (int) ($inventorySummary->active_products ?? 0),
+                'productsInStock' => (int) ($inventorySummary->products_in_stock ?? 0),
+                'lowStockProducts' => (int) ($inventorySummary->low_stock_products ?? 0),
+            ],
         ];
     }
 
-    // Add weekly sales data method
-    private function getWeeklySalesData($startDate, $endDate, $parameters = [])
+    private function nextReportName(string $category, Carbon $startDate, Carbon $endDate): string
     {
-        // Group sales by week
-        $weeklySales = Order::select(
-                DB::raw('YEAR(created_at) as year'),
-                DB::raw('WEEK(created_at, 1) as week'),
-                DB::raw('SUM(total_amount) as total')
-            )
-            ->whereBetween('created_at', [$startDate, $endDate])
-            ->where('order_status', 'Completed')
-            ->groupBy(DB::raw('YEAR(created_at)'), DB::raw('WEEK(created_at, 1)'))
-            ->orderBy('year')
-            ->orderBy('week')
-            ->get();
-            
-        $totalSales = $weeklySales->sum('total');
-        
-        return [
-            'weeklySales' => $weeklySales,
-            'totalSales' => $totalSales
+        $range = [
+            'report_category' => $category,
+            'date_from' => $startDate->toDateString(),
+            'date_to' => $endDate->toDateString(),
         ];
+        DB::table('sales_report_sequences')->insertOrIgnore($range + ['last_sequence' => 0]);
+
+        $sequence = DB::table('sales_report_sequences')
+            ->where($range)
+            ->lockForUpdate()
+            ->first();
+        $prefix = strtoupper($category).'-'.$startDate->format('Ymd').'-'.$endDate->format('Ymd');
+        $nextSequence = (int) $sequence->last_sequence;
+
+        do {
+            $nextSequence++;
+            $name = $prefix.'-'.str_pad((string) $nextSequence, 3, '0', STR_PAD_LEFT);
+        } while (SalesReport::where('name', $name)->exists());
+
+        DB::table('sales_report_sequences')
+            ->where($range)
+            ->update(['last_sequence' => $nextSequence]);
+
+        return $name;
     }
 
-    // Add quarterly sales data method
-    private function getQuarterlySalesData($startDate, $endDate, $parameters = [])
+    private function periodStart(Carbon $date, string $period): Carbon
     {
-        // Group sales by quarter
-        $quarterlySales = Order::select(
-                DB::raw('YEAR(created_at) as year'),
-                DB::raw('QUARTER(created_at) as quarter'),
-                DB::raw('SUM(total_amount) as total')
-            )
-            ->whereBetween('created_at', [$startDate, $endDate])
-            ->where('order_status', 'Completed')
-            ->groupBy(DB::raw('YEAR(created_at)'), DB::raw('QUARTER(created_at)'))
-            ->orderBy('year')
-            ->orderBy('quarter')
-            ->get();
-            
-        $totalSales = $quarterlySales->sum('total');
-        
-        return [
-            'quarterlySales' => $quarterlySales,
-            'totalSales' => $totalSales
-        ];
+        return match ($period) {
+            'weekly' => $date->copy()->startOfWeek(),
+            'monthly' => $date->copy()->startOfMonth(),
+            'quarterly' => $date->copy()->startOfQuarter(),
+            'yearly' => $date->copy()->startOfYear(),
+            default => $date->copy()->startOfDay(),
+        };
     }
 
-    // Add yearly sales data method
-    private function getYearlySalesData($startDate, $endDate, $parameters = [])
+    private function defaultStartDateForPeriod(string $period): Carbon
     {
-        // Group sales by year
-        $yearlySales = Order::select(
-                DB::raw('YEAR(created_at) as year'),
-                DB::raw('SUM(total_amount) as total')
-            )
-            ->whereBetween('created_at', [$startDate, $endDate])
-            ->where('order_status', 'Completed')
-            ->groupBy(DB::raw('YEAR(created_at)'))
-            ->orderBy('year')
-            ->get();
-            
-        $totalSales = $yearlySales->sum('total');
-        
-        return [
-            'yearlySales' => $yearlySales,
-            'totalSales' => $totalSales
-        ];
+        $now = Carbon::now();
+
+        return match ($period) {
+            'weekly' => $now->copy()->subWeeks(11)->startOfWeek(),
+            'monthly' => $now->copy()->subMonths(11)->startOfMonth(),
+            'quarterly' => $now->copy()->subQuarters(11)->startOfQuarter(),
+            'yearly' => $now->copy()->subYears(4)->startOfYear(),
+            default => $now->copy()->subDays(29)->startOfDay(),
+        };
+    }
+
+    private function nextPeriod(Carbon $date, string $period): Carbon
+    {
+        return match ($period) {
+            'weekly' => $date->copy()->addWeek(),
+            'monthly' => $date->copy()->addMonth(),
+            'quarterly' => $date->copy()->addQuarter(),
+            'yearly' => $date->copy()->addYear(),
+            default => $date->copy()->addDay(),
+        };
     }
 }

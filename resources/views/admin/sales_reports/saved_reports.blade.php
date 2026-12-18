@@ -65,15 +65,13 @@
                                         @endif
                                     </td>
                                     <td>
-                                        <span class="badge bg-{{ 
-                                            $report->report_type === 'daily' ? 'primary' : 
-                                            ($report->report_type === 'monthly' ? 'success' : 
-                                            ($report->report_type === 'product' ? 'info' : 'secondary')) 
-                                        }}">
-                                            {{ ucfirst($report->report_type) }}
-                                        </span>
+                                        <span class="badge badge-primary">{{ ucfirst($report->report_category ?? 'sales') }}</span>
+                                        <span class="badge badge-secondary">{{ ucfirst($report->report_type) }}</span>
+                                        @if(data_get($report->parameters, 'dataSource') === 'sample')
+                                            <span class="badge badge-warning">Sample</span>
+                                        @endif
                                     </td>
-                                    <td>{{ $report->date_from->format('M d, Y') }} - {{ $report->date_to->format('M d, Y') }}</td>
+                                    <td>{{ $report->date_from?->format('M d, Y') ?? 'N/A' }} - {{ $report->date_to?->format('M d, Y') ?? 'N/A' }}</td>
                                     <td>{{ $report->created_at->format('M d, Y') }}</td>
                                     <td>
                                         <div class="btn-group" role="group" style="column-gap: 0.25rem">

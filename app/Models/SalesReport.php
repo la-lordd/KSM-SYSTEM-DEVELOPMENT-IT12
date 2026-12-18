@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 
 class SalesReport extends Model
 {
@@ -17,12 +17,13 @@ class SalesReport extends Model
         'total_expenses',
         'net_profit',
         'report_type',
+        'report_category',
         'generated_by',
         'name',
         'description',
         'date_from',
         'date_to',
-        'parameters'
+        'parameters',
     ];
 
     protected $casts = [
@@ -32,7 +33,7 @@ class SalesReport extends Model
         'total_sales' => 'decimal:2',
         'total_expenses' => 'decimal:2',
         'net_profit' => 'decimal:2',
-        'parameters' => 'json'
+        'parameters' => 'json',
     ];
 
     /**

@@ -3,17 +3,27 @@
 @section('title', 'Sales Reports')
 
 @php
-// Define the chart color function in PHP context
-function getChartColor($index) {
-    $colors = [
+    $chartColors = [
         '#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b', 
         '#6f42c1', '#fd7e14', '#20c9a6', '#858796', '#5a5c69'
     ];
-    return $colors[$index % count($colors)];
-}
 @endphp
 
 @section('admin.content')
+<style>
+    .sales-trend-chart {
+        height: 360px;
+        position: relative;
+        width: 100%;
+    }
+
+    .payment-methods-chart,
+    .category-sales-chart {
+        height: 280px;
+        position: relative;
+        width: 100%;
+    }
+</style>
 <div class="container-fluid">
     <!-- Page Heading -->
     <div class="d-sm-flex align-items-center justify-content-between mb-4">
@@ -35,64 +45,32 @@ function getChartColor($index) {
             </button>
         </div>
     </div>
-    <!-- Sales Summary Row -->
+
     <div class="row mb-4">
-        <div class="col-xl-4 col-md-6 mb-4">
-            <div class="card border-left-primary shadow h-100 py-2">
-                <div class="card-body">
-                    <div class="row no-gutters align-items-center">
-                        <div class="col mr-2">
-                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
-                                Total Sales ({{ $startDate->format('M d') }} - {{ $endDate->format('M d') }})
-                            </div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800">₱{{ number_format($totalSales, 2) }}</div>
-                        </div>
-                        <div class="col-auto">
-                            <i class="fas fa-calendar fa-2x text-gray-300"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card border-left-primary shadow h-100 py-2"><div class="card-body">
+                <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total Sales</div>
+                <div class="h5 mb-0 font-weight-bold text-gray-800">₱{{ number_format($totalSales, 2) }}</div>
+                <small class="text-muted">{{ $startDate->format('M d, Y') }} - {{ $endDate->format('M d, Y') }}</small>
+            </div></div>
         </div>
-
-        <div class="col-xl-4 col-md-6 mb-4">
-            <div class="card border-left-success shadow h-100 py-2">
-                <div class="card-body">
-                    <div class="row no-gutters align-items-center">
-                        <div class="col mr-2">
-                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
-                                Average Daily Sales
-                            </div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800">
-                                ₱{{ number_format($dailySales->count() > 0 ? $totalSales / $dailySales->count() : 0, 2) }}
-                            </div>
-                        </div>
-                        <div class="col-auto">
-                            <i class="fas fa-dollar-sign fa-2x text-gray-300"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card border-left-success shadow h-100 py-2"><div class="card-body">
+                <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Average Order Value</div>
+                <div class="h5 mb-0 font-weight-bold text-gray-800">₱{{ number_format($averageOrderValue, 2) }}</div>
+            </div></div>
         </div>
-
-        <div class="col-xl-4 col-md-6 mb-4">
-            <div class="card border-left-info shadow h-100 py-2">
-                <div class="card-body">
-                    <div class="row no-gutters align-items-center">
-                        <div class="col mr-2">
-                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
-                                Total Transactions
-                            </div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800">
-                                {{ $paymentMethods->sum('count') }}
-                            </div>
-                        </div>
-                        <div class="col-auto">
-                            <i class="fas fa-receipt fa-2x text-gray-300"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card border-left-info shadow h-100 py-2"><div class="card-body">
+                <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Completed Transactions</div>
+                <div class="h5 mb-0 font-weight-bold text-gray-800">{{ number_format($transactionCount) }}</div>
+            </div></div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="card border-left-warning shadow h-100 py-2"><div class="card-body">
+                <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Units Sold</div>
+                <div class="h5 mb-0 font-weight-bold text-gray-800">{{ number_format($totalUnitsSold, 2) }}</div>
+            </div></div>
         </div>
     </div>
 
@@ -103,6 +81,14 @@ function getChartColor($index) {
         </div>
         <div class="card-body">
             <form action="{{ route('admin.sales_reports.index') }}" method="GET" class="form-inline">
+                <div class="form-group mb-2 mr-2">
+                    <label for="period" class="mr-2">Overview:</label>
+                    <select id="period" name="period" class="form-control">
+                        @foreach(['daily' => 'Daily', 'weekly' => 'Weekly', 'monthly' => 'Monthly', 'quarterly' => 'Quarterly', 'yearly' => 'Yearly'] as $value => $label)
+                            <option value="{{ $value }}" {{ $period === $value ? 'selected' : '' }}>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
                 <div class="form-group mb-2 mr-2">
                     <label for="date_from" class="mr-2">From:</label>
                     <input type="date" id="date_from" name="date_from" class="form-control" 
@@ -117,20 +103,26 @@ function getChartColor($index) {
                     <i class="fas fa-filter"></i> Apply Filter
                 </button>
             </form>
+            <small class="form-text text-muted">
+                Changing the overview suggests a date range with several periods; you can adjust the dates before applying.
+            </small>
         </div>
     </div>
 
     <div class="row">
-        <!-- Daily Sales Chart -->
+        <!-- Period Sales Chart -->
         <div class="col-xl-8 col-lg-7">
             <div class="card shadow mb-4">
                 <div class="card-header py-3">
-                    <h6 class="m-0 font-weight-bold text">Daily Sales</h6>
+                    <h6 class="m-0 font-weight-bold text">{{ ucfirst($period) }} Sales Overview</h6>
                 </div>
                 <div class="card-body">
-                    <div class="chart-area">
-                        <canvas id="dailySalesChart"></canvas>
+                    <div class="sales-trend-chart">
+                        <canvas id="salesTrendChart"></canvas>
                     </div>
+                    @if($totalSales <= 0)
+                        <p class="text-muted text-center mt-2 mb-0">No completed sales were recorded in this date range.</p>
+                    @endif
                 </div>
             </div>
         </div>
@@ -142,13 +134,17 @@ function getChartColor($index) {
                     <h6 class="m-0 font-weight-bold text">Payment Methods</h6>
                 </div>
                 <div class="card-body">
-                    <div class="chart-pie pt-4 pb-2">
-                        <canvas id="paymentMethodsChart"></canvas>
+                    <div class="payment-methods-chart">
+                        @if($paymentMethods->isNotEmpty())
+                            <canvas id="paymentMethodsChart"></canvas>
+                        @else
+                            <p class="text-muted text-center pt-5">No paid payment data in this date range.</p>
+                        @endif
                     </div>
                     <div class="mt-4 text-center small">
                         @foreach($paymentMethods as $index => $method)
                         <span class="mr-2">
-                            <i class="fas fa-circle" style="color: {{ getChartColor($index) }}"></i> {{ $method->pay_method }}
+                            <i class="fas fa-circle" style="color: {{ $chartColors[$index % count($chartColors)] }}"></i> {{ $method->pay_method }}
                         </span>
                         @endforeach
                     </div>
@@ -165,8 +161,12 @@ function getChartColor($index) {
                     <h6 class="m-0 font-weight-bold text">Sales by Category</h6>
                 </div>
                 <div class="card-body">
-                    <div class="chart-bar">
-                        <canvas id="categoryChart"></canvas>
+                    <div class="category-sales-chart">
+                        @if($salesByCategory->isNotEmpty())
+                            <canvas id="categoryChart"></canvas>
+                        @else
+                            <p class="text-muted text-center pt-5">No category sales data in this date range.</p>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -176,7 +176,7 @@ function getChartColor($index) {
         <div class="col-xl-6">
             <div class="card shadow mb-4">
                 <div class="card-header py-3">
-                    <h6 class="m-0 font-weight-bold text">Top Products</h6>
+                    <h6 class="m-0 font-weight-bold text">Fast-Moving Items &amp; Remaining Stock</h6>
                 </div>
                 <div class="card-body">
                     <div class="table-responsive">
@@ -187,6 +187,7 @@ function getChartColor($index) {
                                     <th class="text-center">Category</th>
                                     <th class="text-center">Units Sold</th>
                                     <th class="text-right">Revenue</th>
+                                    <th class="text-right">Remaining Stock</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -196,17 +197,40 @@ function getChartColor($index) {
                                     <td>{{ $product->category }}</td>
                                     <td class="text-center">{{ $product->units_sold }}</td>
                                     <td class="text-right">₱{{ number_format($product->revenue, 2) }}</td>
+                                    <td class="text-right">{{ number_format($product->remaining_stock, 2) }} {{ $product->unit }}</td>
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="4" class="text-center">No product sales data available</td>
+                                    <td colspan="5" class="text-center">No product sales data available</td>
                                 </tr>
                                 @endforelse
                             </tbody>
                         </table>
                     </div>
+
                 </div>
             </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-xl-4 col-md-6 mb-3">
+            <div class="card shadow h-100"><div class="card-body">
+                <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Active Products</div>
+                <div class="h5 mb-0 font-weight-bold text-gray-800">{{ number_format($inventorySummary['activeProducts']) }}</div>
+            </div></div>
+        </div>
+        <div class="col-xl-4 col-md-6 mb-3">
+            <div class="card shadow h-100"><div class="card-body">
+                <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Products In Stock</div>
+                <div class="h5 mb-0 font-weight-bold text-gray-800">{{ number_format($inventorySummary['productsInStock']) }}</div>
+            </div></div>
+        </div>
+        <div class="col-xl-4 col-md-6 mb-3">
+            <div class="card shadow h-100"><div class="card-body">
+                <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">Low-Stock Products</div>
+                <div class="h5 mb-0 font-weight-bold text-gray-800">{{ number_format($inventorySummary['lowStockProducts']) }}</div>
+            </div></div>
         </div>
     </div>
 </div>
@@ -287,35 +311,66 @@ document.addEventListener('DOMContentLoaded', function() {
     Chart.defaults.global.defaultFontFamily = 'Nunito', '-apple-system,system-ui,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif';
     Chart.defaults.global.defaultFontColor = '#858796';
 
-    // Daily Sales Chart
-    var ctx = document.getElementById("dailySalesChart");
+    var periodSelect = document.getElementById('period');
+    var dateFromInput = document.getElementById('date_from');
+    var dateToInput = document.getElementById('date_to');
+    function formatDateInput(date) {
+        return date.getFullYear() + '-' +
+            String(date.getMonth() + 1).padStart(2, '0') + '-' +
+            String(date.getDate()).padStart(2, '0');
+    }
+    if (periodSelect && dateFromInput && dateToInput) {
+        periodSelect.addEventListener('change', function() {
+            var endDate = new Date();
+            var startDate = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
+
+            if (this.value === 'daily') {
+                startDate.setDate(startDate.getDate() - 29);
+            } else if (this.value === 'weekly') {
+                startDate.setDate(startDate.getDate() - 77);
+                startDate.setDate(startDate.getDate() - ((startDate.getDay() + 6) % 7));
+            } else if (this.value === 'monthly') {
+                startDate.setDate(1);
+                startDate.setMonth(startDate.getMonth() - 11);
+            } else if (this.value === 'quarterly') {
+                startDate = new Date(
+                    startDate.getFullYear(),
+                    Math.floor(startDate.getMonth() / 3) * 3 - 33,
+                    1
+                );
+            } else {
+                startDate = new Date(startDate.getFullYear() - 4, 0, 1);
+            }
+
+            dateFromInput.value = formatDateInput(startDate);
+            dateToInput.value = formatDateInput(endDate);
+        });
+    }
+
+    // Period Sales Chart
+    var ctx = document.getElementById("salesTrendChart");
     if (ctx) {
-        var dailyLabels = [];
-        var dailyData = [];
-        
-        @foreach($dailySales as $daily)
-            dailyLabels.push("{{ \Carbon\Carbon::parse($daily->date)->format('M d') }}");
-            dailyData.push({{ $daily->total }});
-        @endforeach
+        var trendLabels = @json($salesTrend['labels']);
+        var trendData = @json($salesTrend['values']);
         
         var myLineChart = new Chart(ctx, {
             type: 'line',
             data: {
-                labels: dailyLabels,
+                labels: trendLabels,
                 datasets: [{
                     label: "Revenue",
                     lineTension: 0.3,
                     backgroundColor: "rgba(78, 115, 223, 0.05)",
                     borderColor: "rgba(78, 115, 223, 1)",
-                    pointRadius: 3,
+                    pointRadius: 5,
                     pointBackgroundColor: "rgba(78, 115, 223, 1)",
                     pointBorderColor: "rgba(78, 115, 223, 1)",
-                    pointHoverRadius: 3,
+                    pointHoverRadius: 7,
                     pointHoverBackgroundColor: "rgba(78, 115, 223, 1)",
                     pointHoverBorderColor: "rgba(78, 115, 223, 1)",
                     pointHitRadius: 10,
                     pointBorderWidth: 2,
-                    data: dailyData,
+                    data: trendData,
                 }],
             },
             options: {
@@ -338,11 +393,15 @@ document.addEventListener('DOMContentLoaded', function() {
                             drawBorder: false
                         },
                         ticks: {
-                            maxTicksLimit: 7
+                            autoSkip: true,
+                            maxTicksLimit: 12,
+                            maxRotation: 45,
+                            minRotation: 0
                         }
                     }],
                     yAxes: [{
                         ticks: {
+                            beginAtZero: true,
                             maxTicksLimit: 5,
                             padding: 10,
                             // Include a peso sign in the ticks
