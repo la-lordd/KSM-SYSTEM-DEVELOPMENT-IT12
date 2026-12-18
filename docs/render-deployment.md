@@ -22,6 +22,8 @@ Create or update the Render web service from `render.yaml`. In the service's **E
 
 Use the individual connection settings, not `DB_URL`; remove any old `DB_URL` variable from the Render service if one remains. Keep `APP_ENV=production`, `APP_DEBUG=false`, and `APP_URL` set to the Render HTTPS URL. Preserve the existing `APP_KEY` when updating a deployed service. The free-service blueprint stores sessions and cache on the local filesystem and uses a synchronous queue and stderr logging. Sessions can be lost when Render restarts or redeploys the service.
 
+Set `KSM_ADMIN_EMAIL` and `KSM_ADMIN_PASSWORD` in Render's Environment settings to provision the initial Owner account. Use a valid email and a password of at least 8 characters; keep the password as a Render secret. Startup creates or synchronizes the Owner account after migrations—no public account-creation page is added. Sign in with this email and password, not the internal username. If both settings are absent, startup logs that no Owner account was provisioned; if only one is set, startup fails and the logs identify the missing pair.
+
 After saving the environment variables, deploy the service. Container startup clears Laravel's configuration cache and applies pending migrations automatically, so a Render Shell is not required. Check the deployment logs for successful migration output; a database connection failure stops startup and appears in those logs.
 
 The migrations create the app schema in TiDB. The dashboard notification triggers have been replaced with Eloquent model events because TiDB does not support database triggers. Keep `DB_PLATFORM=tidb` set so compatibility migrations do not try to run unsupported trigger DDL.

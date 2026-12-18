@@ -17,4 +17,15 @@ sed -ri "s|<VirtualHost \\*:[0-9]+>|<VirtualHost *:${port}>|" \
 php artisan config:clear --no-interaction
 php artisan migrate --force --no-interaction
 
+if [ -n "${KSM_ADMIN_EMAIL:-}" ] || [ -n "${KSM_ADMIN_PASSWORD:-}" ]; then
+    if [ -z "${KSM_ADMIN_EMAIL:-}" ] || [ -z "${KSM_ADMIN_PASSWORD:-}" ]; then
+        echo "Both KSM_ADMIN_EMAIL and KSM_ADMIN_PASSWORD must be set to bootstrap the owner account." >&2
+        exit 1
+    fi
+
+    php artisan db:seed --class=OwnerAccountSeeder --force --no-interaction
+else
+    echo "Owner account not bootstrapped; set KSM_ADMIN_EMAIL and KSM_ADMIN_PASSWORD in the service environment." >&2
+fi
+
 exec "$@"
