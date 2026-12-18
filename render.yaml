@@ -32,7 +32,7 @@ services:
       - key: MYSQL_ATTR_SSL_VERIFY_SERVER_CERT
         value: "true"
       - key: SESSION_DRIVER
-        value: database
+        value: file
       - key: CACHE_STORE
         value: file
       - key: QUEUE_CONNECTION
