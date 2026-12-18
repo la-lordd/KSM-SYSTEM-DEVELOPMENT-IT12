@@ -18,6 +18,19 @@ class Order extends Model
 {
     use HasFactory;
 
+    protected static function booted(): void
+    {
+        static::updated(function (Order $order): void {
+            if ($order->wasChanged('order_status') && $order->order_status === 'Completed') {
+                Notification::create([
+                    'title' => 'Order Completed',
+                    'message' => "Order #{$order->order_id} has been completed",
+                    'type' => 'order_complete',
+                ]);
+            }
+        });
+    }
+
     protected $primaryKey = 'order_id';
 
     protected $fillable = [

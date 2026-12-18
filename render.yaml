@@ -15,8 +15,22 @@ services:
         sync: false
       - key: DB_CONNECTION
         value: mysql
-      - key: DB_URL
+      - key: DB_PLATFORM
+        value: tidb
+      - key: DB_HOST
         sync: false
+      - key: DB_PORT
+        value: "4000"
+      - key: DB_DATABASE
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: MYSQL_ATTR_SSL_CA
+        value: /etc/ssl/certs/ca-certificates.crt
+      - key: MYSQL_ATTR_SSL_VERIFY_SERVER_CERT
+        value: "true"
       - key: SESSION_DRIVER
         value: database
       - key: CACHE_STORE

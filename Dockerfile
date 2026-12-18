@@ -24,11 +24,10 @@ RUN apt-get update && apt-get install -y \
     libfreetype6-dev \
     libonig-dev \
     libxml2-dev \
-    libpq-dev \
+    ca-certificates \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install \
         pdo_mysql \
-        pdo_pgsql \
         mbstring \
         exif \
         pcntl \
@@ -78,7 +77,8 @@ RUN printf '<Directory /var/www/html/public>\n\
 # Set production defaults and Laravel permissions
 ENV APP_ENV=production \
     APP_DEBUG=false \
-    DB_CONNECTION=pgsql \
+    DB_CONNECTION=mysql \
+    DB_PLATFORM=tidb \
     CACHE_STORE=file \
     QUEUE_CONNECTION=sync \
     LOG_CHANNEL=stderr \

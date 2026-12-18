@@ -9,6 +9,31 @@ class Inventory extends Model
 {
     use HasFactory;
 
+    protected static function booted(): void
+    {
+        static::updated(function (Inventory $inventory): void {
+            if (! $inventory->wasChanged('curr_stock')) {
+                return;
+            }
+            $previousStock = $inventory->getRawOriginal('curr_stock');
+            $currentStock = (float) $inventory->curr_stock;
+            if (
+                $currentStock > 10
+                || ($previousStock !== null && (float) $previousStock <= 10)
+            ) {
+                return;
+            }
+
+            $productName = $inventory->product()->firstOrFail()->name;
+
+            Notification::create([
+                'title' => 'Low Stock Alert',
+                'message' => "{$productName} is running low ({$inventory->curr_stock} left)",
+                'type' => 'low_stock',
+            ]);
+        });
+    }
+
     protected $primaryKey = 'inv_id';
 
     protected $fillable = [
@@ -32,4 +57,3 @@ class Inventory extends Model
         return $this->belongsTo(Product::class, 'prod_id', 'prod_id');
     }
 }
-
