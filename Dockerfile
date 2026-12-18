@@ -80,6 +80,7 @@ ENV APP_ENV=production \
     DB_CONNECTION=mysql \
     DB_PLATFORM=tidb \
     SESSION_DRIVER=file \
+    SEED_DEMO_DATA=false \
     CACHE_STORE=file \
     QUEUE_CONNECTION=sync \
     LOG_CHANNEL=stderr \

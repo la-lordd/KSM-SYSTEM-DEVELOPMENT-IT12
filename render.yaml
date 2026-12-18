@@ -31,12 +31,26 @@ services:
         sync: false
       - key: KSM_ADMIN_PASSWORD
         sync: false
+      - key: KSM_MANAGER_EMAIL
+        sync: false
+      - key: KSM_MANAGER_PASSWORD
+        sync: false
+      - key: KSM_CASHIER_EMAIL
+        sync: false
+      - key: KSM_CASHIER_PASSWORD
+        sync: false
+      - key: KSM_INVENTORY_EMAIL
+        sync: false
+      - key: KSM_INVENTORY_PASSWORD
+        sync: false
       - key: MYSQL_ATTR_SSL_CA
         value: /etc/ssl/certs/ca-certificates.crt
       - key: MYSQL_ATTR_SSL_VERIFY_SERVER_CERT
         value: "true"
       - key: SESSION_DRIVER
         value: file
+      - key: SEED_DEMO_DATA
+        value: "true"
       - key: CACHE_STORE
         value: file
       - key: QUEUE_CONNECTION
