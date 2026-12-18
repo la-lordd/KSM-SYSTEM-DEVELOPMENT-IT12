@@ -12,8 +12,16 @@ class CreateDashboardViews extends Migration
      */
     public function up()
     {
+        $replaceExistingViews = DB::getDriverName() !== 'sqlite';
+        if (! $replaceExistingViews) {
+            DB::statement('DROP VIEW IF EXISTS vw_sales_analytics');
+            DB::statement('DROP VIEW IF EXISTS vw_inventory_analytics');
+        }
+
+        $createView = $replaceExistingViews ? 'CREATE OR REPLACE VIEW' : 'CREATE VIEW';
+
         DB::statement("
-            CREATE VIEW vw_sales_analytics AS
+            {$createView} vw_sales_analytics AS
             SELECT
                 DATE(o.created_at) as sale_date,
                 COUNT(DISTINCT o.order_id) as order_count,
@@ -29,7 +37,7 @@ class CreateDashboardViews extends Migration
         ");
 
         DB::statement("
-            CREATE VIEW vw_inventory_analytics AS
+            {$createView} vw_inventory_analytics AS
             SELECT
                 p.prod_id,
                 p.name as product_name,
