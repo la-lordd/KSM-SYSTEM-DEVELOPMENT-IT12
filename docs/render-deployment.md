@@ -22,12 +22,7 @@ Create or update the Render web service from `render.yaml`. In the service's **E
 
 Use the individual connection settings, not `DB_URL`; remove any old `DB_URL` variable from the Render service if one remains. Keep `APP_ENV=production`, `APP_DEBUG=false`, and `APP_URL` set to the Render HTTPS URL. Preserve the existing `APP_KEY` when updating a deployed service. The blueprint keeps sessions in the database, uses the file cache and synchronous queue, and writes logs to stderr.
 
-After saving the environment variables and deploying, open the Render Shell and run:
-
-```sh
-php artisan config:clear
-php artisan migrate --force
-```
+After saving the environment variables, deploy the service. Container startup clears Laravel's configuration cache and applies pending migrations automatically, so a Render Shell is not required. Check the deployment logs for successful migration output; a database connection failure stops startup and appears in those logs.
 
 The migrations create the app schema in TiDB. The dashboard notification triggers have been replaced with Eloquent model events because TiDB does not support database triggers. Keep `DB_PLATFORM=tidb` set so compatibility migrations do not try to run unsupported trigger DDL.
 
@@ -35,7 +30,7 @@ See TiDB's [MySQL compatibility notes](https://docs.pingcap.com/tidbcloud/mysql-
 
 ## Move the existing XAMPP data
 
-Keep a private backup of the XAMPP database before exporting. First run the migrations above to create the schema in TiDB. Then export the application tables' **data only** from phpMyAdmin and import that SQL into the TiDB database:
+Keep a private backup of the XAMPP database before exporting. After the first successful Render deployment has created the schema in TiDB, export the application tables' **data only** from phpMyAdmin and import that SQL into TiDB using a database client or TiDB's SQL editor:
 
 - Do not export/import table structure; Laravel migrations create it.
 - Exclude the `migrations` table so the TiDB migration history remains intact.
