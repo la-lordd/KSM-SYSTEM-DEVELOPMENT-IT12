@@ -4,8 +4,8 @@ FROM node:20-alpine AS frontend
 
 WORKDIR /app
 
-COPY package.json ./
-RUN npm install
+COPY package.json package-lock.json ./
+RUN npm ci
 
 COPY . .
 RUN npm run build
@@ -24,9 +24,11 @@ RUN apt-get update && apt-get install -y \
     libfreetype6-dev \
     libonig-dev \
     libxml2-dev \
+    libpq-dev \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install \
         pdo_mysql \
+        pdo_pgsql \
         mbstring \
         exif \
         pcntl \
@@ -47,7 +49,13 @@ WORKDIR /var/www/html
 COPY . .
 
 # Install Laravel dependencies
-RUN composer install \
+RUN mkdir -p storage/app/private storage/app/public \
+    storage/framework/cache/data \
+    storage/framework/sessions \
+    storage/framework/views \
+    storage/logs \
+    bootstrap/cache \
+    && composer install \
     --no-dev \
     --prefer-dist \
     --no-interaction \
@@ -55,12 +63,10 @@ RUN composer install \
 
 # Copy compiled Vite assets
 COPY --from=frontend /app/public/build ./public/build
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint
 
 # Configure Apache to serve Laravel's public directory
 RUN sed -i 's!/var/www/html!/var/www/html/public!g' \
-    /etc/apache2/sites-available/000-default.conf \
-    && sed -i 's/Listen 80/Listen 10000/' /etc/apache2/ports.conf \
-    && sed -i 's/:80>/:10000>/' \
     /etc/apache2/sites-available/000-default.conf
 
 # Allow Laravel .htaccess rules
@@ -69,17 +75,21 @@ RUN printf '<Directory /var/www/html/public>\n\
     Require all granted\n\
 </Directory>\n' >> /etc/apache2/apache2.conf
 
-# Set Laravel permissions
-RUN mkdir -p storage/framework/cache \
-    storage/framework/sessions \
-    storage/framework/views \
-    storage/logs \
-    bootstrap/cache \
-    && chown -R www-data:www-data storage bootstrap/cache \
-    && chmod -R 775 storage bootstrap/cache
+# Set production defaults and Laravel permissions
+ENV APP_ENV=production \
+    APP_DEBUG=false \
+    DB_CONNECTION=pgsql \
+    CACHE_STORE=file \
+    QUEUE_CONNECTION=sync \
+    LOG_CHANNEL=stderr \
+    PORT=10000
 
-ENV PORT=10000
+RUN chown -R www-data:www-data storage bootstrap/cache \
+    && chmod -R ug+rwX storage bootstrap/cache \
+    && php artisan storage:link \
+    && chmod +x /usr/local/bin/docker-entrypoint
 
 EXPOSE 10000
 
+ENTRYPOINT ["docker-entrypoint"]
 CMD ["apache2-foreground"]

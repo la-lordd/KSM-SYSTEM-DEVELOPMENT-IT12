@@ -88,6 +88,57 @@ class CreateDashboardViews extends Migration
                     WHERE p.prod_id = NEW.prod_id;
                 END
             ");
+        } elseif (DB::getDriverName() === 'pgsql') {
+            DB::unprepared(<<<'SQL'
+                CREATE OR REPLACE FUNCTION notify_order_completed() RETURNS trigger AS $$
+                BEGIN
+                    IF NEW.order_status = 'Completed'
+                        AND OLD.order_status IS DISTINCT FROM 'Completed' THEN
+                        INSERT INTO notifications (title, message, type, created_at, updated_at)
+                        VALUES (
+                            'Order Completed',
+                            'Order #' || NEW.order_id || ' has been completed',
+                            'order_complete',
+                            CURRENT_TIMESTAMP,
+                            CURRENT_TIMESTAMP
+                        );
+                    END IF;
+                    RETURN NEW;
+                END;
+                $$ LANGUAGE plpgsql
+                SQL);
+            DB::unprepared('
+                CREATE TRIGGER trg_after_order_complete
+                AFTER UPDATE ON orders
+                FOR EACH ROW
+                EXECUTE FUNCTION notify_order_completed()
+            ');
+
+            DB::unprepared(<<<'SQL'
+                CREATE OR REPLACE FUNCTION notify_low_inventory() RETURNS trigger AS $$
+                BEGIN
+                    IF NEW.curr_stock <= 10
+                        AND (OLD.curr_stock > 10 OR OLD.curr_stock IS NULL) THEN
+                        INSERT INTO notifications (title, message, type, created_at, updated_at)
+                        SELECT
+                            'Low Stock Alert',
+                            p.name || ' is running low (' || NEW.curr_stock || ' left)',
+                            'low_stock',
+                            CURRENT_TIMESTAMP,
+                            CURRENT_TIMESTAMP
+                        FROM products p
+                        WHERE p.prod_id = NEW.prod_id;
+                    END IF;
+                    RETURN NEW;
+                END;
+                $$ LANGUAGE plpgsql
+                SQL);
+            DB::unprepared('
+                CREATE TRIGGER trg_after_inventory_update
+                AFTER UPDATE ON inventories
+                FOR EACH ROW
+                EXECUTE FUNCTION notify_low_inventory()
+            ');
         } else {
             DB::unprepared("
                 CREATE TRIGGER trg_after_order_complete
@@ -135,9 +186,15 @@ class CreateDashboardViews extends Migration
      */
     public function down()
     {
-        // Drop triggers
-        DB::unprepared('DROP TRIGGER IF EXISTS trg_after_order_complete');
-        DB::unprepared('DROP TRIGGER IF EXISTS trg_after_inventory_update');
+        if (DB::getDriverName() === 'pgsql') {
+            DB::unprepared('DROP TRIGGER IF EXISTS trg_after_order_complete ON orders');
+            DB::unprepared('DROP TRIGGER IF EXISTS trg_after_inventory_update ON inventories');
+            DB::unprepared('DROP FUNCTION IF EXISTS notify_order_completed()');
+            DB::unprepared('DROP FUNCTION IF EXISTS notify_low_inventory()');
+        } else {
+            DB::unprepared('DROP TRIGGER IF EXISTS trg_after_order_complete');
+            DB::unprepared('DROP TRIGGER IF EXISTS trg_after_inventory_update');
+        }
         
         // Drop views
         DB::statement('DROP VIEW IF EXISTS vw_sales_analytics');

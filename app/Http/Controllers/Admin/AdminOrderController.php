@@ -777,11 +777,17 @@ class AdminOrderController extends Controller
         
         $totalOrders = $basicStats['total_orders'];
         
+        $monthExpression = match (DB::connection()->getDriverName()) {
+            'sqlite' => "CAST(strftime('%m', order_date) AS INTEGER)",
+            'pgsql' => 'EXTRACT(MONTH FROM order_date)',
+            default => 'MONTH(order_date)',
+        };
+
         // Additional analytics that are only needed for the dashboard
         $analytics = [
             // Sales analytics over time
             'monthly_sales' => Order::where('order_status', 'Paid')
-                ->selectRaw('MONTH(order_date) as month, SUM(total_amount) as total')
+                ->selectRaw("{$monthExpression} as month, SUM(total_amount) as total")
                 ->whereYear('order_date', date('Y'))
                 ->groupBy('month')
                 ->orderBy('month')
